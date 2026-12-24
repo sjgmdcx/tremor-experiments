@@ -93,7 +93,7 @@ Don't edit the generated files. `make check` fails if they differ from the catal
 
 ## Tested
 
-CI installs each component from its own chart on kind, with Kubernetes 1.37 and Chaos Mesh 2.8.10, and runs every experiment here with both engines. Each must hold. Only the fault window is shortened, from 1 minute to 20 seconds. The runs start from the command line. Delivery through the in-cluster runner, Flux or Argo CD is not tested here.
+CI installs each component from its own chart on kind, with Kubernetes 1.37 and Chaos Mesh 2.8.10, and runs every experiment here with both engines. Each runs exactly as committed and must hold. The runs start from the command line. Delivery through the in-cluster runner, Flux or Argo CD is not tested here.
 
 ## Licence
 

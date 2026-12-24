@@ -1,7 +1,7 @@
 """Every experiment of one component, run against the real thing on kind.
 
 Opt-in: COMPONENT and ENGINE say which, on a cluster set up by `make kind-up install`.
-Only the fault window is shortened. Everything else runs as committed.
+The files run exactly as committed.
 """
 
 from __future__ import annotations
@@ -66,10 +66,7 @@ def test_it_holds(path: Path, tmp_path: Path) -> None:
         assert time.monotonic() < deadline, f"{ref.ref} never had {replicas} replicas up"
         time.sleep(2)
 
-    assert text.count("duration: 1m\n") == 1
-    experiment = tmp_path / path.name
-    experiment.write_text(text.replace("duration: 1m\n", "duration: 20s\n"), encoding="utf-8")
-    argv = ["run", str(experiment), "--engine", ENGINE, "--context", CONTEXT, "--yes"]
+    argv = ["run", str(ROOT / path), "--engine", ENGINE, "--context", CONTEXT, "--yes"]
     code = cli.main([*argv, "--report-dir", str(tmp_path / "reports")])
     reports = list(tmp_path.rglob("report.json"))
     assert reports, f"no report, exit code {code}"
