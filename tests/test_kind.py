@@ -74,4 +74,5 @@ def test_it_holds(path: Path, tmp_path: Path) -> None:
     reports = list(tmp_path.rglob("report.json"))
     assert reports, f"no report, exit code {code}"
     data = json.loads(reports[0].read_text(encoding="utf-8"))
-    assert (data["verdict"], code) == ("held", 0), data
+    if (data["verdict"], code) != ("held", 0):
+        pytest.fail(next(tmp_path.rglob("report.md")).read_text(encoding="utf-8"), pytrace=False)
