@@ -65,6 +65,14 @@ def test_a_stateful_pod_gets_its_own_grace_period() -> None:
     assert fault.grace_period_seconds == 60
 
 
+def test_a_cut_off_pod_is_not_judged_through_a_service() -> None:
+    """The Service keeps sending it traffic until its readiness probe has failed."""
+    path = Path("chaos-mesh/nats/nats/has-a-pod-cut-off.yaml")
+    probes = parse_experiment(FILES[path]).steady_state.probes
+    assert [p.type for p in probes] == ["kubernetes"]
+    assert "until its readiness probe fails" in FILES[path].replace("\n# ", " ")
+
+
 def test_every_component_has_the_values_it_assumes() -> None:
     assert {p.stem for p in (ROOT / "components").glob("*.yaml")} == {
         c.name for c in CATALOGUE.components
