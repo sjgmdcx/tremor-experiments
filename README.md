@@ -1,3 +1,5 @@
+<h1><img src="docs/brand/tremor-banner.svg" alt="Tremor: Chaos-as-Code for Kubernetes" width="100%"></h1>
+
 # tremor-experiments
 
 Pre-built chaos experiments for [Tremor](https://github.com/sjgmdcx/tremor), the chaos-as-code runner. Each one is a complete `Experiment` resource for software many clusters already run, such as cert-manager or Argo CD. Copy a file, or point Flux or Argo CD at a directory.
