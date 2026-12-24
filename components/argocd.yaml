@@ -1,0 +1,10 @@
+# Helm values for Argo CD that the argocd experiments assume.
+configs:
+  params:
+    # The probe calls the health address over plain HTTP. With TLS in Argo CD itself,
+    # port 80 answers with a redirect and the experiment does not start.
+    server.insecure: true
+server:
+  replicas: 2
+repoServer:
+  replicas: 2

@@ -1,0 +1,9 @@
+# Helm values for NATS that the nats experiments assume.
+config:
+  cluster:
+    enabled: true
+    replicas: 3
+service:
+  ports:
+    monitor:
+      enabled: true  # the probe calls /healthz on this port through the Service

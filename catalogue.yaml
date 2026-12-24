@@ -1,0 +1,78 @@
+# What the experiments are for. `make generate` turns this into the files under
+# kubernetes/ and chaos-mesh/, one directory per engine.
+#
+# To change replicas, names, namespaces or addresses, edit this file and generate again.
+# Editing an experiment by hand fails `make check`, unless you copy it elsewhere first.
+
+# Where the in-cluster runner is, and so where the Experiments go.
+runnerNamespace: tremor-system
+
+components:
+  - name: podinfo
+    about: A small web service, good for a first run.
+    namespace: podinfo
+    chart: {ref: "oci://ghcr.io/stefanprodan/charts/podinfo", version: 7.1.0}
+    workloads:
+      - name: podinfo
+        type: web
+        replicas: 4
+        url: http://podinfo.podinfo.svc.cluster.local:9898/healthz
+        role: Answers HTTP.
+
+  - name: cert-manager
+    about: Issues and renews TLS certificates.
+    namespace: cert-manager
+    chart: {ref: "oci://quay.io/jetstack/charts/cert-manager", version: v1.22.0}
+    workloads:
+      - name: cert-manager
+        type: worker
+        replicas: 2
+        extra: [loses-the-api-server]
+        role: >-
+          The controller. One replica leads and does the work, the other waits. While
+          neither leads, no certificate is issued or renewed.
+      - name: cert-manager-webhook
+        type: worker
+        replicas: 3
+        extra: [loses-the-api-server]
+        role: >-
+          The admission webhook. While no replica answers, creating or changing a
+          Certificate or an Issuer is refused.
+      - name: cert-manager-cainjector
+        type: worker
+        replicas: 2
+        extra: [loses-the-api-server]
+        role: >-
+          Keeps the CA bundles of webhooks and API services up to date. One replica leads,
+          the other waits.
+
+  - name: argocd
+    about: Delivers applications from git.
+    namespace: argocd
+    chart: {ref: "oci://ghcr.io/argoproj/argo-helm/argo-cd", version: 10.20.14}
+    workloads:
+      - name: argocd-server
+        type: web
+        replicas: 2
+        url: http://argocd-server.argocd.svc.cluster.local/healthz
+        role: The API and web UI. Applications keep syncing without it.
+      - name: argocd-repo-server
+        type: worker
+        replicas: 2
+        role: >-
+          Renders manifests from git. While no replica answers, nothing new is synced.
+
+  - name: nats
+    about: A message broker, clustered across three servers.
+    namespace: nats
+    chart: {repo: "https://nats-io.github.io/k8s/helm/charts/", ref: nats, version: 2.15.4}
+    workloads:
+      - name: nats
+        type: stateful
+        replicas: 3
+        url: http://nats.nats.svc.cluster.local:8222/healthz
+        container: nats
+        gracePeriodSeconds: 60
+        role: >-
+          The servers. Clients of a lost server reconnect to another. The check asks
+          whichever server the Service picks, so it does not prove that no message is lost.

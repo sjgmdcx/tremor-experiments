@@ -1,0 +1,2 @@
+# Helm values for podinfo that the podinfo experiments assume.
+replicaCount: 4  # so that losing half is a different test from losing one
