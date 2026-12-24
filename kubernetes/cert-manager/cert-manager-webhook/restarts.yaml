@@ -1,0 +1,45 @@
+# The admission webhook. While no replica answers, creating or changing a Certificate or
+# an Issuer is refused.
+#
+# Every pod is replaced at the workload's own rollout pace, as in each release. A
+# restart that has not finished within restore.timeoutSeconds is rolled back and
+# refutes the hypothesis.
+apiVersion: tremor.sjgmdcx.github.io/v1alpha1
+kind: Experiment
+metadata:
+  name: cert-manager-cert-manager-webhook-restarts
+  namespace: tremor-system  # the runner's, not the target's
+spec:
+  description: Restart the rollout of cert-manager-webhook.
+  hypothesis: >-
+    While every pod is replaced, the rest of cert-manager-webhook stays available, and the rollout finishes in time.
+  steadyState:
+    intervalSeconds: 2
+    # These probes only see whether pods are up. Add one for the work itself, such as the
+    # depth of a queue or replication lag, with type: prometheus. Its host goes in allowedHosts.
+    probes:
+      - name: enough-replicas
+        type: kubernetes
+        check: available-replicas
+        workload:
+          kind: Deployment
+          name: cert-manager-webhook
+        comparator: ">="
+        threshold: 2  # of 3
+  fault:
+    type: rollout-restart
+    workload:
+      kind: Deployment
+      name: cert-manager-webhook
+  blastRadius:
+    namespace: cert-manager
+    workloadRef:
+      kind: Deployment
+      name: cert-manager-webhook
+    maxPods: 3  # a restart replaces every pod
+  abortConditions:
+    - probe: enough-replicas
+      consecutiveFailures: 3
+  duration: 1m
+  restore:
+    timeoutSeconds: 120  # how long the pods may take to be ready again

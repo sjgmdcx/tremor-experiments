@@ -1,0 +1,52 @@
+# Answers HTTP.
+#
+# One pod is short of CPU, as beside a noisy neighbour. The load counts against the
+# container's own CPU limit. Set workers to that limit, in whole cores.
+apiVersion: tremor.sjgmdcx.github.io/v1alpha1
+kind: Experiment
+metadata:
+  name: podinfo-podinfo-has-a-busy-cpu
+  namespace: tremor-system  # the runner's, not the target's
+spec:
+  description: Keep one core busy inside one pod of podinfo.
+  hypothesis: >-
+    With one pod short of CPU, podinfo still answers.
+  steadyState:
+    allowedHosts:
+      - podinfo.podinfo.svc.cluster.local
+    intervalSeconds: 2
+    probes:
+      - name: responds
+        type: http
+        url: http://podinfo.podinfo.svc.cluster.local:9898/healthz
+        expectStatus: 200
+        timeoutSeconds: 2
+        toleratedFailures: 2  # a brief blip while endpoints update is not a refutation
+      - name: enough-replicas
+        type: kubernetes
+        check: available-replicas
+        workload:
+          kind: Deployment
+          name: podinfo
+        comparator: ">="
+        threshold: 3  # of 4
+  fault:
+    type: pod-stress
+    stressor: cpu
+    workers: 1
+    load: 80
+    # container: NAME  # needed if the pods have more than one, sidecars included
+  blastRadius:
+    namespace: podinfo
+    workloadRef:
+      kind: Deployment
+      name: podinfo
+    maxPods: 1
+  abortConditions:
+    - probe: responds
+      consecutiveFailures: 3
+    - probe: enough-replicas
+      consecutiveFailures: 3
+  duration: 1m
+  restore:
+    timeoutSeconds: 120  # how long the pods may take to be ready again

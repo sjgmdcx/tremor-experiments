@@ -1,0 +1,52 @@
+# Answers HTTP.
+#
+# Half the pods disappear at once, as when a zone is lost. The rest have to carry
+# the load. Run loses-a-pod first.
+# A PodDisruptionBudget that allows fewer than this many pods refuses the run. To
+# test past it on purpose, add podDisruptionBudgets: ignore to blastRadius.
+apiVersion: tremor.sjgmdcx.github.io/v1alpha1
+kind: Experiment
+metadata:
+  name: podinfo-podinfo-loses-half-its-pods
+  namespace: tremor-system  # the runner's, not the target's
+spec:
+  description: Delete half the pods of podinfo at once.
+  hypothesis: >-
+    With half the pods gone, podinfo still answers, and they are replaced in time.
+  steadyState:
+    allowedHosts:
+      - podinfo.podinfo.svc.cluster.local
+    intervalSeconds: 2
+    probes:
+      - name: responds
+        type: http
+        url: http://podinfo.podinfo.svc.cluster.local:9898/healthz
+        expectStatus: 200
+        timeoutSeconds: 2
+        toleratedFailures: 2  # a brief blip while endpoints update is not a refutation
+      - name: enough-replicas
+        type: kubernetes
+        check: available-replicas
+        workload:
+          kind: Deployment
+          name: podinfo
+        comparator: ">="
+        threshold: 2  # of 4
+  fault:
+    type: pod-delete
+    gracePeriodSeconds: 0
+  blastRadius:
+    namespace: podinfo
+    workloadRef:
+      kind: Deployment
+      name: podinfo
+    percent: 50  # rounded down
+    maxPods: 2  # refuse if podinfo has grown and half is more than this
+  abortConditions:
+    - probe: responds
+      consecutiveFailures: 3
+    - probe: enough-replicas
+      consecutiveFailures: 3
+  duration: 1m
+  restore:
+    timeoutSeconds: 120  # how long the pods may take to be ready again

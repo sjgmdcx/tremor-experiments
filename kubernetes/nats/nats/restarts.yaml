@@ -1,0 +1,53 @@
+# The servers. Clients of a lost server reconnect to another. The check asks whichever
+# server the Service picks, so it does not prove that no message is lost.
+#
+# Every pod is replaced at the workload's own rollout pace, as in each release. A
+# restart that has not finished within restore.timeoutSeconds is rolled back and
+# refutes the hypothesis.
+apiVersion: tremor.sjgmdcx.github.io/v1alpha1
+kind: Experiment
+metadata:
+  name: nats-nats-restarts
+  namespace: tremor-system  # the runner's, not the target's
+spec:
+  description: Restart the rollout of nats.
+  hypothesis: >-
+    While every pod is replaced, nats still answers, and the rollout finishes in time.
+  steadyState:
+    allowedHosts:
+      - nats.nats.svc.cluster.local
+    intervalSeconds: 2
+    probes:
+      - name: responds
+        type: http
+        url: http://nats.nats.svc.cluster.local:8222/healthz
+        expectStatus: 200
+        timeoutSeconds: 2
+        toleratedFailures: 2  # a brief blip while endpoints update is not a refutation
+      - name: enough-replicas
+        type: kubernetes
+        check: available-replicas
+        workload:
+          kind: StatefulSet
+          name: nats
+        comparator: ">="
+        threshold: 2  # of 3
+  fault:
+    type: rollout-restart
+    workload:
+      kind: StatefulSet
+      name: nats
+  blastRadius:
+    namespace: nats
+    workloadRef:
+      kind: StatefulSet
+      name: nats
+    maxPods: 3  # a restart replaces every pod
+  abortConditions:
+    - probe: responds
+      consecutiveFailures: 3
+    - probe: enough-replicas
+      consecutiveFailures: 3
+  duration: 1m
+  restore:
+    timeoutSeconds: 300  # how long the pods may take to be ready again

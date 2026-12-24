@@ -1,0 +1,46 @@
+# The controller. One replica leads and does the work, the other waits. While neither
+# leads, no certificate is issued or renewed.
+#
+# One pod cannot reach the Kubernetes API server, though the rest of its network
+# works. One that leads has to give up its lease and let another take over. One that
+# exits has to come back by itself. Which pod is hit is random, so run it more than
+# once to hit the leader.
+apiVersion: tremor.sjgmdcx.github.io/v1alpha1
+kind: Experiment
+metadata:
+  name: cert-manager-cert-manager-loses-the-api-server
+  namespace: tremor-system  # the runner's, not the target's
+spec:
+  description: Cut one pod of cert-manager off from the Kubernetes API server.
+  hypothesis: >-
+    With one pod cut off from the API server, the rest of cert-manager stays available,
+    and the pod recovers by itself.
+  steadyState:
+    intervalSeconds: 2
+    # These probes only see whether pods are up. Add one for the work itself, such as the
+    # depth of a queue or replication lag, with type: prometheus. Its host goes in allowedHosts.
+    probes:
+      - name: enough-replicas
+        type: kubernetes
+        check: available-replicas
+        workload:
+          kind: Deployment
+          name: cert-manager
+        comparator: ">="
+        threshold: 1  # of 2
+  fault:
+    type: network-partition
+    peer:
+      apiServer: true
+  blastRadius:
+    namespace: cert-manager
+    workloadRef:
+      kind: Deployment
+      name: cert-manager
+    maxPods: 1
+  abortConditions:
+    - probe: enough-replicas
+      consecutiveFailures: 3
+  duration: 1m
+  restore:
+    timeoutSeconds: 120  # how long the pods may take to be ready again

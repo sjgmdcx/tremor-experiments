@@ -1,0 +1,53 @@
+# The servers. Clients of a lost server reconnect to another. The check asks whichever
+# server the Service picks, so it does not prove that no message is lost.
+#
+# One pod is short of CPU, as beside a noisy neighbour. The load counts against the
+# container's own CPU limit. Set workers to that limit, in whole cores.
+apiVersion: tremor.sjgmdcx.github.io/v1alpha1
+kind: Experiment
+metadata:
+  name: nats-nats-has-a-busy-cpu
+  namespace: tremor-system  # the runner's, not the target's
+spec:
+  description: Keep one core busy inside one pod of nats.
+  hypothesis: >-
+    With one pod short of CPU, nats still answers.
+  steadyState:
+    allowedHosts:
+      - nats.nats.svc.cluster.local
+    intervalSeconds: 2
+    probes:
+      - name: responds
+        type: http
+        url: http://nats.nats.svc.cluster.local:8222/healthz
+        expectStatus: 200
+        timeoutSeconds: 2
+        toleratedFailures: 2  # a brief blip while endpoints update is not a refutation
+      - name: enough-replicas
+        type: kubernetes
+        check: available-replicas
+        workload:
+          kind: StatefulSet
+          name: nats
+        comparator: ">="
+        threshold: 2  # of 3
+  fault:
+    type: pod-stress
+    stressor: cpu
+    workers: 1
+    load: 80
+    container: nats
+  blastRadius:
+    namespace: nats
+    workloadRef:
+      kind: StatefulSet
+      name: nats
+    maxPods: 1
+  abortConditions:
+    - probe: responds
+      consecutiveFailures: 3
+    - probe: enough-replicas
+      consecutiveFailures: 3
+  duration: 1m
+  restore:
+    timeoutSeconds: 300  # how long the pods may take to be ready again

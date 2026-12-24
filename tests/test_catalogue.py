@@ -41,7 +41,9 @@ def test_it_loads_and_can_only_hit_its_own_workload(path: Path) -> None:
 
 def test_names_are_unique_within_an_engine() -> None:
     for engine in ("kubernetes", "chaos-mesh"):
-        names = [parse_experiment(t).metadata.name for p, t in FILES.items() if p.parts[0] == engine]
+        names = [
+            parse_experiment(t).metadata.name for p, t in FILES.items() if p.parts[0] == engine
+        ]
         assert len(names) == len(set(names))
 
 

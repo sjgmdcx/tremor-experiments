@@ -1,0 +1,50 @@
+# The API and web UI. Applications keep syncing without it.
+#
+# One pod answers slowly but stays ready, so it keeps getting traffic. Callers need
+# timeouts and retries to cope. Raise latency towards the timeout you rely on.
+apiVersion: tremor.sjgmdcx.github.io/v1alpha1
+kind: Experiment
+metadata:
+  name: argocd-argocd-server-has-a-slow-pod
+  namespace: tremor-system  # the runner's, not the target's
+spec:
+  description: Delay everything one pod of argocd-server sends.
+  hypothesis: >-
+    With one pod slow, argocd-server still answers within the probe's timeout.
+  steadyState:
+    allowedHosts:
+      - argocd-server.argocd.svc.cluster.local
+    intervalSeconds: 2
+    probes:
+      - name: responds
+        type: http
+        url: http://argocd-server.argocd.svc.cluster.local/healthz
+        expectStatus: 200
+        timeoutSeconds: 2
+        toleratedFailures: 2  # a brief blip while endpoints update is not a refutation
+      - name: enough-replicas
+        type: kubernetes
+        check: available-replicas
+        workload:
+          kind: Deployment
+          name: argocd-server
+        comparator: ">="
+        threshold: 1  # of 2
+  fault:
+    type: network-latency
+    latency: 200ms
+    jitter: 50ms
+  blastRadius:
+    namespace: argocd
+    workloadRef:
+      kind: Deployment
+      name: argocd-server
+    maxPods: 1
+  abortConditions:
+    - probe: responds
+      consecutiveFailures: 3
+    - probe: enough-replicas
+      consecutiveFailures: 3
+  duration: 1m
+  restore:
+    timeoutSeconds: 120  # how long the pods may take to be ready again

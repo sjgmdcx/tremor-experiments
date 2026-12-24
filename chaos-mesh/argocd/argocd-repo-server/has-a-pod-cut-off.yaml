@@ -1,0 +1,40 @@
+# Renders manifests from git. While no replica answers, nothing new is synced.
+#
+# One pod can reach nothing, though it keeps running. Work it holds has to time out
+# and go to another pod.
+apiVersion: tremor.sjgmdcx.github.io/v1alpha1
+kind: Experiment
+metadata:
+  name: argocd-argocd-repo-server-has-a-pod-cut-off
+  namespace: tremor-system  # the runner's, not the target's
+spec:
+  description: Cut one pod of argocd-repo-server off the network.
+  hypothesis: >-
+    With one pod cut off, the rest of argocd-repo-server stays available, and the pod recovers by itself.
+  steadyState:
+    intervalSeconds: 2
+    # These probes only see whether pods are up. Add one for the work itself, such as the
+    # depth of a queue or replication lag, with type: prometheus. Its host goes in allowedHosts.
+    probes:
+      - name: enough-replicas
+        type: kubernetes
+        check: available-replicas
+        workload:
+          kind: Deployment
+          name: argocd-repo-server
+        comparator: ">="
+        threshold: 1  # of 2
+  fault:
+    type: network-partition
+  blastRadius:
+    namespace: argocd
+    workloadRef:
+      kind: Deployment
+      name: argocd-repo-server
+    maxPods: 1
+  abortConditions:
+    - probe: enough-replicas
+      consecutiveFailures: 3
+  duration: 1m
+  restore:
+    timeoutSeconds: 120  # how long the pods may take to be ready again
