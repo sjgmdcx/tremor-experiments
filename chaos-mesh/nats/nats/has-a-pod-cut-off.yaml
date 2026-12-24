@@ -1,0 +1,43 @@
+# The servers. Clients of a lost server reconnect to another. The check asks whichever
+# server the Service picks, so it does not prove that no message is lost.
+#
+# One pod can reach nothing and nothing can reach it, though it keeps running. Its
+# peers have to carry on without it, elect a new leader if it led, and take it back.
+# There is no HTTP check here. A Service keeps sending the pod a share of new
+# connections until its readiness probe fails, so a check through it would time out.
+apiVersion: tremor.sjgmdcx.github.io/v1alpha1
+kind: Experiment
+metadata:
+  name: nats-nats-has-a-pod-cut-off
+  namespace: tremor-system  # the runner's, not the target's
+spec:
+  description: Cut one pod of nats off the network.
+  hypothesis: >-
+    With one pod cut off, the rest of nats stays available, and the pod recovers by itself.
+  steadyState:
+    intervalSeconds: 2
+    # These probes only see whether pods are up. Add one for the work itself, such as the
+    # depth of a queue or replication lag, with type: prometheus. Its host goes in allowedHosts.
+    probes:
+      - name: enough-replicas
+        type: kubernetes
+        check: available-replicas
+        workload:
+          kind: StatefulSet
+          name: nats
+        comparator: ">="
+        threshold: 2  # of 3
+  fault:
+    type: network-partition
+  blastRadius:
+    namespace: nats
+    workloadRef:
+      kind: StatefulSet
+      name: nats
+    maxPods: 1
+  abortConditions:
+    - probe: enough-replicas
+      consecutiveFailures: 3
+  duration: 1m
+  restore:
+    timeoutSeconds: 300  # how long the pods may take to be ready again

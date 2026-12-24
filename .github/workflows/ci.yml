@@ -1,0 +1,75 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.13"
+      - run: uv sync --locked
+      - run: make check
+
+  # Every experiment, run against the real component on kind.
+  kind:
+    needs: check
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        component: [podinfo, cert-manager, argocd, nats]
+        engine: [kubernetes, chaos-mesh]
+    env:
+      COMPONENT: ${{ matrix.component }}
+      ENGINE: ${{ matrix.engine }}
+      KIND_VERSION: v0.33.0
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.13"
+      - uses: azure/setup-helm@v4
+        with:
+          version: v4.3.3
+      - name: Install kind
+        run: |
+          curl -fsSLo kind "https://github.com/kubernetes-sigs/kind/releases/download/${KIND_VERSION}/kind-linux-amd64"
+          sudo install kind /usr/local/bin/kind
+      - run: uv sync --locked
+      - run: make kind-up
+      - name: Kernel modules for network faults
+        if: matrix.engine == 'chaos-mesh'
+        # The runner image leaves some of these out of its default kernel package.
+        run: |
+          modules="sch_netem sch_tbf sch_prio sch_sfq ip_set_hash_net ip_set_hash_netport ip_set_list_set xt_set xt_CLASSIFY"
+          sudo modprobe -a $modules || {
+            sudo apt-get update
+            sudo apt-get install -y "linux-modules-extra-$(uname -r)"
+            sudo modprobe -a $modules
+          }
+      - if: matrix.engine == 'chaos-mesh'
+        run: make chaos-mesh-up
+      - run: make install
+      - run: make reach
+      - run: make e2e
+      - name: What the cluster looked like
+        if: failure()
+        run: |
+          kubectl get pods -A -o wide
+          kubectl get events -A --sort-by=.lastTimestamp | tail -80
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: reports-${{ matrix.component }}-${{ matrix.engine }}
+          path: /tmp/pytest-of-*/**/report.*
+          if-no-files-found: ignore

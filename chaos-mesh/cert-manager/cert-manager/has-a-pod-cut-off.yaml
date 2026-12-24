@@ -1,0 +1,41 @@
+# The controller. One replica leads and does the work, the other waits. While neither
+# leads, no certificate is issued or renewed.
+#
+# One pod can reach nothing, though it keeps running. Work it holds has to time out
+# and go to another pod.
+apiVersion: tremor.sjgmdcx.github.io/v1alpha1
+kind: Experiment
+metadata:
+  name: cert-manager-cert-manager-has-a-pod-cut-off
+  namespace: tremor-system  # the runner's, not the target's
+spec:
+  description: Cut one pod of cert-manager off the network.
+  hypothesis: >-
+    With one pod cut off, the rest of cert-manager stays available, and the pod recovers by itself.
+  steadyState:
+    intervalSeconds: 2
+    # These probes only see whether pods are up. Add one for the work itself, such as the
+    # depth of a queue or replication lag, with type: prometheus. Its host goes in allowedHosts.
+    probes:
+      - name: enough-replicas
+        type: kubernetes
+        check: available-replicas
+        workload:
+          kind: Deployment
+          name: cert-manager
+        comparator: ">="
+        threshold: 1  # of 2
+  fault:
+    type: network-partition
+  blastRadius:
+    namespace: cert-manager
+    workloadRef:
+      kind: Deployment
+      name: cert-manager
+    maxPods: 1
+  abortConditions:
+    - probe: enough-replicas
+      consecutiveFailures: 3
+  duration: 1m
+  restore:
+    timeoutSeconds: 120  # how long the pods may take to be ready again

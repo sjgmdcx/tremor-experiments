@@ -1,0 +1,42 @@
+# Keeps the CA bundles of webhooks and API services up to date. One replica leads, the
+# other waits.
+#
+# One pod disappears without warning, as when it crashes or its node dies.
+# Whatever it was working on has to be picked up again.
+apiVersion: tremor.sjgmdcx.github.io/v1alpha1
+kind: Experiment
+metadata:
+  name: cert-manager-cert-manager-cainjector-loses-a-pod
+  namespace: tremor-system  # the runner's, not the target's
+spec:
+  description: Delete one pod of cert-manager-cainjector.
+  hypothesis: >-
+    With one pod gone, the rest of cert-manager-cainjector stays available, and the pod is replaced in time.
+  steadyState:
+    intervalSeconds: 2
+    # These probes only see whether pods are up. Add one for the work itself, such as the
+    # depth of a queue or replication lag, with type: prometheus. Its host goes in allowedHosts.
+    probes:
+      - name: enough-replicas
+        type: kubernetes
+        check: available-replicas
+        workload:
+          kind: Deployment
+          name: cert-manager-cainjector
+        comparator: ">="
+        threshold: 1  # of 2
+  fault:
+    type: pod-delete
+    gracePeriodSeconds: 0  # no time to finish cleanly
+  blastRadius:
+    namespace: cert-manager
+    workloadRef:
+      kind: Deployment
+      name: cert-manager-cainjector
+    maxPods: 1
+  abortConditions:
+    - probe: enough-replicas
+      consecutiveFailures: 3
+  duration: 1m
+  restore:
+    timeoutSeconds: 120  # how long the pods may take to be ready again
