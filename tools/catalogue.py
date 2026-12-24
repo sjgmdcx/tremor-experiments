@@ -95,6 +95,13 @@ EXTRA: Mapping[str, Callable[[starters.Target], starters.Starter]] = {
 }
 
 
+#: Why a pod that is cut off gets no HTTP check, for workloads that have a URL.
+_NO_HTTP_WHEN_CUT_OFF = (
+    "There is no HTTP check here. A Service keeps sending the pod a share of new\n"
+    "connections until its readiness probe fails, so a check through it would time out."
+)
+
+
 def load(path: Path) -> Catalogue:
     return Catalogue.model_validate(yaml.safe_load(path.read_text(encoding="utf-8")))
 
@@ -134,12 +141,18 @@ def files(catalogue: Catalogue) -> dict[Path, str]:
                 if engine == "chaos-mesh":
                     cases |= {case: EXTRA[case] for case in w.extra}
                 for case, build in cases.items():
+                    judged = target
+                    if case == "has-a-pod-cut-off":
+                        judged = target.model_copy(update={"url": None})
                     try:
-                        starter = build(target)
+                        starter = build(judged)
                     except starters.LeftOut:
                         continue
+                    if judged.url != target.url:
+                        about = f"{starter.about}\n{_NO_HTTP_WHEN_CUT_OFF}"
+                        starter = replace(starter, about=about)
                     path = Path(engine, component.namespace, w.name, f"{case}.yaml")
-                    out[path] = _render(target, w, case, starter)
+                    out[path] = _render(judged, w, case, starter)
     return out
 
 

@@ -3,6 +3,8 @@
 #
 # One pod can reach nothing and nothing can reach it, though it keeps running. Its
 # peers have to carry on without it, elect a new leader if it led, and take it back.
+# There is no HTTP check here. A Service keeps sending the pod a share of new
+# connections until its readiness probe fails, so a check through it would time out.
 apiVersion: tremor.sjgmdcx.github.io/v1alpha1
 kind: Experiment
 metadata:
@@ -11,18 +13,12 @@ metadata:
 spec:
   description: Cut one pod of nats off the network.
   hypothesis: >-
-    With one pod cut off, nats still answers, and the pod recovers by itself.
+    With one pod cut off, the rest of nats stays available, and the pod recovers by itself.
   steadyState:
-    allowedHosts:
-      - nats.nats.svc.cluster.local
     intervalSeconds: 2
+    # These probes only see whether pods are up. Add one for the work itself, such as the
+    # depth of a queue or replication lag, with type: prometheus. Its host goes in allowedHosts.
     probes:
-      - name: responds
-        type: http
-        url: http://nats.nats.svc.cluster.local:8222/healthz
-        expectStatus: 200
-        timeoutSeconds: 2
-        toleratedFailures: 2  # a brief blip while endpoints update is not a refutation
       - name: enough-replicas
         type: kubernetes
         check: available-replicas
@@ -40,8 +36,6 @@ spec:
       name: nats
     maxPods: 1
   abortConditions:
-    - probe: responds
-      consecutiveFailures: 3
     - probe: enough-replicas
       consecutiveFailures: 3
   duration: 1m
