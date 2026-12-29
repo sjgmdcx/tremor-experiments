@@ -8,6 +8,7 @@ from typing import Any
 
 import pytest
 from tremor.schema import ATTACK_STEPS, parse_experiment
+from tremor.web_probes import WEB_STEPS
 
 ROOT = Path(__file__).parents[1]
 ATTACK = ROOT / "attack"
@@ -17,7 +18,8 @@ FILES = sorted(ATTACK.glob("*.yaml"))
 
 
 def test_there_is_one_file_per_built_in_step() -> None:
-    assert sorted(p.stem for p in FILES) == sorted(ATTACK_STEPS)
+    # Web steps need the decoy site and are not Kubernetes steps, so they have no file here.
+    assert sorted(p.stem for p in FILES) == sorted(set(ATTACK_STEPS) - set(WEB_STEPS))
 
 
 @pytest.mark.parametrize("path", FILES, ids=lambda p: p.stem)
