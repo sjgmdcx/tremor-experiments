@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import subprocess
 from pathlib import Path
+from unittest.mock import patch
 
 import pytest
 
@@ -44,3 +46,35 @@ def test_only_kind_contexts_are_installed_into() -> None:
 def test_services_come_from_the_probe_addresses() -> None:
     assert install.services(CATALOGUE, "argocd") == [("argocd", "argocd-server")]
     assert install.services(CATALOGUE, "cert-manager") == []
+
+
+def test_argocd_redis_comes_from_docker_hub_first() -> None:
+    values = (Path(__file__).parents[1] / "components" / "argocd.yaml").read_text()
+    assert "repository: docker.io/library/redis" in values
+    assert "tag: 8.6.4-alpine" in values
+
+
+def test_a_failed_argocd_install_retries_with_the_chart_default_redis() -> None:
+    attempts: list[list[str]] = []
+
+    def run(command: list[str], **_: object) -> subprocess.CompletedProcess[bytes]:
+        attempts.append(command)
+        return subprocess.CompletedProcess(command, 1 if len(attempts) == 1 else 0)
+
+    with patch.object(install.subprocess, "run", side_effect=run):
+        assert install.main(["argocd", "--context", "kind-x"]) == 0
+    assert len(attempts) == 2
+    assert "redis.image.repository=ecr-public.aws.com/docker/library/redis" in attempts[1]
+    assert "redis.image.repository=ecr-public.aws.com/docker/library/redis" not in attempts[0]
+
+
+def test_a_component_without_a_fallback_is_tried_once() -> None:
+    attempts: list[list[str]] = []
+
+    def run(command: list[str], **_: object) -> subprocess.CompletedProcess[bytes]:
+        attempts.append(command)
+        return subprocess.CompletedProcess(command, 1)
+
+    with patch.object(install.subprocess, "run", side_effect=run):
+        assert install.main(["podinfo", "--context", "kind-x"]) == 1
+    assert len(attempts) == 1
