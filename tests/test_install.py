@@ -48,13 +48,13 @@ def test_services_come_from_the_probe_addresses() -> None:
     assert install.services(CATALOGUE, "cert-manager") == []
 
 
-def test_argocd_redis_comes_from_docker_hub_first() -> None:
+def test_argocd_redis_comes_from_the_chart_registry_first() -> None:
     values = (Path(__file__).parents[1] / "components" / "argocd.yaml").read_text()
-    assert "repository: docker.io/library/redis" in values
+    assert "repository: ecr-public.aws.com/docker/library/redis" in values
     assert "tag: 8.6.4-alpine" in values
 
 
-def test_a_failed_argocd_install_retries_with_the_chart_default_redis() -> None:
+def test_a_failed_argocd_install_retries_with_docker_hub_redis() -> None:
     attempts: list[list[str]] = []
 
     def run(command: list[str], **_: object) -> subprocess.CompletedProcess[bytes]:
@@ -64,8 +64,8 @@ def test_a_failed_argocd_install_retries_with_the_chart_default_redis() -> None:
     with patch("subprocess.run", side_effect=run):
         assert install.main(["argocd", "--context", "kind-x"]) == 0
     assert len(attempts) == 2
-    assert "redis.image.repository=ecr-public.aws.com/docker/library/redis" in attempts[1]
-    assert "redis.image.repository=ecr-public.aws.com/docker/library/redis" not in attempts[0]
+    assert "redis.image.repository=docker.io/library/redis" in attempts[1]
+    assert "redis.image.repository=docker.io/library/redis" not in attempts[0]
 
 
 def test_a_component_without_a_fallback_is_tried_once() -> None:

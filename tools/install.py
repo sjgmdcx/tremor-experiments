@@ -37,9 +37,9 @@ def helm_command(catalogue: Catalogue, name: str, context: str) -> list[str]:
 
 
 # Tried once more, with these extra Helm arguments, when the first install fails. For Argo CD
-# that is the chart's own redis registry, which rate-limits anonymous pulls from shared runners.
+# that is Docker Hub's redis, for when the primary registry rate-limits shared CI runners.
 FALLBACKS: dict[str, list[str]] = {
-    "argocd": ["--set", "redis.image.repository=ecr-public.aws.com/docker/library/redis"],
+    "argocd": ["--set", "redis.image.repository=docker.io/library/redis"],
 }
 
 
