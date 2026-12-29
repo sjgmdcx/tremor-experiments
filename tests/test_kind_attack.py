@@ -94,7 +94,8 @@ def test_the_run_finishes_reports_and_removes_its_decoy(
 ) -> None:
     _wait_until_gone(DECOY)
     approvals = tmp_path / "approvals"
-    reports = tmp_path / "reports"
+    # CI sets ATTACK_REPORT_DIR so the reports can be uploaded as an artifact.
+    reports = Path(os.environ.get("ATTACK_REPORT_DIR", tmp_path / "reports"))
     assert (
         cli.main(["approve", str(path), "--by", CI_APPROVER, "--approvals-dir", str(approvals)])
         == 0
