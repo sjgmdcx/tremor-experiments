@@ -2081,7 +2081,7 @@ wheels = [
 [[package]]
 name = "tremor"
 version = "0.0.1"
-source = { git = "https://github.com/sjgmdcx/tremor?rev=b0d9e94cf62591b98d5baffef5171ae287b0c1c8#b0d9e94cf62591b98d5baffef5171ae287b0c1c8" }
+source = { git = "https://github.com/sjgmdcx/tremor?rev=818edd2352b9391995107cf3acb5a4b9b68a38c1#818edd2352b9391995107cf3acb5a4b9b68a38c1" }
 dependencies = [
     { name = "cryptography" },
     { name = "kubernetes" },
@@ -2113,7 +2113,7 @@ dev = [
 requires-dist = [
     { name = "pydantic", specifier = ">=2.7,<3" },
     { name = "pyyaml", specifier = ">=6.0" },
-    { name = "tremor", git = "https://github.com/sjgmdcx/tremor?rev=b0d9e94cf62591b98d5baffef5171ae287b0c1c8" },
+    { name = "tremor", git = "https://github.com/sjgmdcx/tremor?rev=818edd2352b9391995107cf3acb5a4b9b68a38c1" },
 ]
 
 [package.metadata.requires-dev]
