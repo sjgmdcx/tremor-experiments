@@ -61,7 +61,7 @@ def test_a_failed_argocd_install_retries_with_the_chart_default_redis() -> None:
         attempts.append(command)
         return subprocess.CompletedProcess(command, 1 if len(attempts) == 1 else 0)
 
-    with patch.object(install.subprocess, "run", side_effect=run):
+    with patch("subprocess.run", side_effect=run):
         assert install.main(["argocd", "--context", "kind-x"]) == 0
     assert len(attempts) == 2
     assert "redis.image.repository=ecr-public.aws.com/docker/library/redis" in attempts[1]
@@ -75,6 +75,6 @@ def test_a_component_without_a_fallback_is_tried_once() -> None:
         attempts.append(command)
         return subprocess.CompletedProcess(command, 1)
 
-    with patch.object(install.subprocess, "run", side_effect=run):
+    with patch("subprocess.run", side_effect=run):
         assert install.main(["podinfo", "--context", "kind-x"]) == 1
     assert len(attempts) == 1
