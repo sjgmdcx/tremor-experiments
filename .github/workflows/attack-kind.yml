@@ -31,7 +31,16 @@ jobs:
         env:
           ATTACK: "1"
           CONTEXT: kind-tremor-attack
+          ATTACK_REPORT_DIR: ${{ runner.temp }}/attack-reports
         run: uv run pytest tests/test_kind_attack.py -v
+      - name: Keep the attack reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: attack-reports
+          path: ${{ runner.temp }}/attack-reports
+          if-no-files-found: warn
+          retention-days: 30
       - name: What the cluster looked like
         if: failure()
         run: |
