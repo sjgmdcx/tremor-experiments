@@ -8,3 +8,9 @@ server:
   replicas: 2
 repoServer:
   replicas: 2
+# Redis comes from the chart's own registry first. tools/install.py retries with Docker Hub
+# if this install fails.
+redis:
+  image:
+    repository: ecr-public.aws.com/docker/library/redis
+    tag: 8.6.4-alpine
