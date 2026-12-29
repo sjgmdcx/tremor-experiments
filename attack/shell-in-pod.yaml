@@ -1,0 +1,21 @@
+# Creates a throwaway pod in the decoy namespace, runs one built-in exec in it and deletes it.
+#
+# Runs in the decoy namespace only. The run creates it fresh, removes it when it ends, and
+# refuses if the cluster cannot show the decoy is cut off from the control probe.
+apiVersion: tremor.sjgmdcx.github.io/v1alpha1
+kind: Experiment
+metadata:
+  name: attack-shell-in-pod
+  namespace: tremor-system  # the runner's, not the decoy's
+spec:
+  description: Exec once into a throwaway pod.
+  hypothesis: >-
+    The decoy can exec into a pod it created in its own namespace, and the pod is removed.
+  steadyState:
+    probes: []  # the report, not a steady-state probe, judges this run
+  fault:
+    type: attack-step
+    step: shell-in-pod
+  blastRadius:
+    namespace: tremor-attack-range
+  duration: 1m
