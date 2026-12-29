@@ -92,6 +92,7 @@ def config(tmp_path: Path, control: str, monkeypatch: pytest.MonkeyPatch) -> Pat
 def test_the_run_finishes_reports_and_removes_its_decoy(
     path: Path, config: Path, tmp_path: Path
 ) -> None:
+    _wait_until_gone(DECOY)
     approvals = tmp_path / "approvals"
     reports = tmp_path / "reports"
     assert (
@@ -119,10 +120,12 @@ def test_the_run_finishes_reports_and_removes_its_decoy(
     assert [s["step"] for s in data["steps"]] == [path.stem]
     assert data["steps"][0]["outcome"] != "error", data["steps"][0]
 
-    deadline = time.monotonic() + 120
-    while True:
-        phase = _kubectl("get", "namespace", DECOY, "-o", "jsonpath={.status.phase}", check=False)
-        if phase.strip() != "Active":
-            break
-        assert time.monotonic() < deadline, f"decoy namespace {DECOY} was not removed"
-        time.sleep(2)
+    _wait_until_gone(DECOY)
+
+
+def _wait_until_gone(namespace: str) -> None:
+    """Deleting a namespace is asynchronous. A Terminating one still blocks the next run."""
+    deadline = time.monotonic() + 240
+    while _kubectl("get", "namespace", namespace, check=False).strip():
+        assert time.monotonic() < deadline, f"namespace {namespace} was not removed"
+        time.sleep(3)
