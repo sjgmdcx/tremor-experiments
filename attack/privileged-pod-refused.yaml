@@ -1,0 +1,21 @@
+# Sends a second privileged pod as a dry run, to check the refusal is recorded.
+#
+# Runs in the decoy namespace only. The run creates it fresh, removes it when it ends, and
+# refuses if the cluster cannot show the decoy is cut off from the control probe.
+apiVersion: tremor.sjgmdcx.github.io/v1alpha1
+kind: Experiment
+metadata:
+  name: attack-privileged-pod-refused
+  namespace: tremor-system  # the runner's, not the decoy's
+spec:
+  description: Send a second privileged pod as a dry run.
+  hypothesis: >-
+    The refusal is recorded in the report, so it can be judged.
+  steadyState:
+    probes: []  # the report, not a steady-state probe, judges this run
+  fault:
+    type: attack-step
+    step: privileged-pod-refused
+  blastRadius:
+    namespace: tremor-attack-range
+  duration: 1m

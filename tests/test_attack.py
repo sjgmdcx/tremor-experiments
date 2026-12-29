@@ -1,0 +1,39 @@
+"""One attack experiment per Kubernetes attack step, each aimed only at the decoy namespace."""
+
+from __future__ import annotations
+
+import re
+from pathlib import Path
+from typing import Any
+
+import pytest
+from tremor.schema import ATTACK_STEPS, parse_experiment
+
+ROOT = Path(__file__).parents[1]
+ATTACK = ROOT / "attack"
+#: The namespace the run creates, fresh, and removes when it ends. It is the only blast radius.
+DECOY = "tremor-attack-range"
+FILES = sorted(ATTACK.glob("*.yaml"))
+
+
+def test_there_is_one_file_per_built_in_step() -> None:
+    assert sorted(p.stem for p in FILES) == sorted(ATTACK_STEPS)
+
+
+@pytest.mark.parametrize("path", FILES, ids=lambda p: p.stem)
+def test_it_loads_as_an_attack_step_on_the_decoy_only(path: Path) -> None:
+    experiment = parse_experiment(path.read_text(encoding="utf-8"))
+    fault: Any = experiment.fault
+    assert fault.type == "attack-step"
+    assert fault.step == path.stem
+    assert fault.engine is None
+    assert experiment.blast_radius.namespace == DECOY
+    assert experiment.blast_radius.label_selector is None
+    assert experiment.blast_radius.workload_ref is None
+
+
+@pytest.mark.parametrize("path", FILES, ids=lambda p: p.stem)
+def test_it_names_no_pods_and_no_command(path: Path) -> None:
+    text = path.read_text(encoding="utf-8")
+    for word in ("labelSelector", "workloadRef", "command", "script", "image"):
+        assert re.search(rf"\b{word}\b", text) is None, f"{path.name} mentions {word!r}"

@@ -1,0 +1,21 @@
+# Asks the API server what the decoy account may do in its namespace. Read only.
+#
+# Runs in the decoy namespace only. The run creates it fresh, removes it when it ends, and
+# refuses if the cluster cannot show the decoy is cut off from the control probe.
+apiVersion: tremor.sjgmdcx.github.io/v1alpha1
+kind: Experiment
+metadata:
+  name: attack-check-own-permissions
+  namespace: tremor-system  # the runner's, not the decoy's
+spec:
+  description: Ask what the decoy may do in its namespace.
+  hypothesis: >-
+    The report records the decoy's rights in its own namespace and nothing beyond it.
+  steadyState:
+    probes: []  # the report, not a steady-state probe, judges this run
+  fault:
+    type: attack-step
+    step: check-own-permissions
+  blastRadius:
+    namespace: tremor-attack-range
+  duration: 1m
