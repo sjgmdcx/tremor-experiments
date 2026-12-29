@@ -9,7 +9,7 @@ dependencies = ["tremor", "pyyaml>=6.0", "pydantic>=2.7,<3"]
 # The Tremor that writes and checks the experiments. The only place that says where it
 # comes from: a fork points this at its own copy and runs `uv lock`.
 [tool.uv.sources]
-tremor = { git = "https://github.com/sjgmdcx/tremor", rev = "ae376fc888b767380ef4a5f48982efd074d0e7cd" }
+tremor = { git = "https://github.com/sjgmdcx/tremor", rev = "b0d9e94cf62591b98d5baffef5171ae287b0c1c8" }
 
 [tool.uv]
 package = false

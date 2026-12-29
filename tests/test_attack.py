@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 from typing import Any
 
@@ -34,5 +35,5 @@ def test_it_loads_as_an_attack_step_on_the_decoy_only(path: Path) -> None:
 @pytest.mark.parametrize("path", FILES, ids=lambda p: p.stem)
 def test_it_names_no_pods_and_no_command(path: Path) -> None:
     text = path.read_text(encoding="utf-8")
-    for word in ("labelSelector", "workloadRef", "command", "script", "image:"):
-        assert word not in text, f"{path.name} mentions {word!r}"
+    for word in ("labelSelector", "workloadRef", "command", "script", "image"):
+        assert re.search(rf"\b{word}\b", text) is None, f"{path.name} mentions {word!r}"
