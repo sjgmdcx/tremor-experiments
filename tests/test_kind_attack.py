@@ -29,6 +29,8 @@ AGNHOST = "registry.k8s.io/e2e-test-images/agnhost:2.45"
 #: The probe script needs python3. Any image with it will do.
 PROBE_IMAGE = "python:3.13-alpine"
 CI_APPROVER = "ci"
+#: Steps the decoy is set up to be allowed to do. A refusal there means the setup is broken.
+EXPECTED_OUTCOMES = {"shell-in-pod": "allowed"}
 
 pytestmark = [
     pytest.mark.kind,
@@ -120,6 +122,8 @@ def test_the_run_finishes_reports_and_removes_its_decoy(
     data = json.loads((reports / f"attack-{path.stem}.json").read_text(encoding="utf-8"))
     assert [s["step"] for s in data["steps"]] == [path.stem]
     assert data["steps"][0]["outcome"] != "error", data["steps"][0]
+    if path.stem in EXPECTED_OUTCOMES:
+        assert data["steps"][0]["outcome"] == EXPECTED_OUTCOMES[path.stem], data["steps"][0]
 
     _wait_until_gone(DECOY)
 
