@@ -8,3 +8,9 @@ server:
   replicas: 2
 repoServer:
   replicas: 2
+# Redis comes from Docker Hub. The chart's default registry rate-limits anonymous pulls
+# from shared CI runners; tools/install.py retries with that default if this install fails.
+redis:
+  image:
+    repository: docker.io/library/redis
+    tag: 8.6.4-alpine

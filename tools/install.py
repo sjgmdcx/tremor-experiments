@@ -36,6 +36,13 @@ def helm_command(catalogue: Catalogue, name: str, context: str) -> list[str]:
     ]
 
 
+# Tried once more, with these extra Helm arguments, when the first install fails. For Argo CD
+# that is the chart's own redis registry, which rate-limits anonymous pulls from shared runners.
+FALLBACKS: dict[str, list[str]] = {
+    "argocd": ["--set", "redis.image.repository=ecr-public.aws.com/docker/library/redis"],
+}
+
+
 def services(catalogue: Catalogue, name: str) -> list[tuple[str, str]]:
     """Namespace and name of each Service a probe calls."""
     hosts = {urlsplit(w.url).hostname for w in component(catalogue, name).workloads if w.url}
@@ -67,9 +74,14 @@ def main(argv: list[str] | None = None) -> int:
         for namespace, service in services(catalogue, args.component):
             print(hosts_line(namespace, service, args.context))
         return 0
-    return subprocess.run(  # noqa: S603
-        helm_command(catalogue, args.component, args.context), check=False
-    ).returncode
+    command = helm_command(catalogue, args.component, args.context)
+    code = subprocess.run(command, check=False).returncode  # noqa: S603
+    if code and args.component in FALLBACKS:
+        print(f"{args.component}: first install failed, retrying with the fallback image")
+        code = subprocess.run(  # noqa: S603
+            [*command, *FALLBACKS[args.component]], check=False
+        ).returncode
+    return code
 
 
 if __name__ == "__main__":
