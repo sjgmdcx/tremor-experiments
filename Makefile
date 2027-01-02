@@ -6,8 +6,13 @@ COMPONENT   ?= podinfo
 ATTACK_CLUSTER ?= tremor-attack
 CALICO_VERSION ?= v3.29.1
 LEWAF_VERSION  ?= 0.7.6
-# The pinned Tremor, as an archive pip can install, read from pyproject.toml.
-TREMOR_ARCHIVE = $(shell sed -n 's|^tremor = { git = "\(.*\)", rev = "\(.*\)" }|\1/archive/\2.tar.gz|p' pyproject.toml)
+# The Tremor these images are built from: the pin in pyproject.toml, or TREMOR_REF for one run.
+TREMOR_REPO := $(shell sed -n 's|^tremor = { git = "\(.*\)", rev = ".*" }|\1|p' pyproject.toml)
+TREMOR_PIN  := $(shell sed -n 's|^tremor = { git = ".*", rev = "\(.*\)" }|\1|p' pyproject.toml)
+ifeq ($(strip $(TREMOR_REF)),)
+TREMOR_REF := $(TREMOR_PIN)
+endif
+TREMOR_ARCHIVE = $(TREMOR_REPO)/archive/$(TREMOR_REF).tar.gz
 ENGINE      ?= kubernetes
 CHAOS_MESH_VERSION ?= 2.8.10
 
@@ -47,8 +52,9 @@ reach:
 		via $$(docker inspect -f '{{.NetworkSettings.Networks.kind.IPAddress}}' $(CLUSTER)-control-plane)
 	uv run python -m tools.install $(COMPONENT) --context $(CONTEXT) --hosts | sudo tee -a /etc/hosts
 
+# TREMOR_REF=<commit, tag or branch> runs this once against another Tremor.
 e2e:
-	COMPONENT=$(COMPONENT) ENGINE=$(ENGINE) CONTEXT=$(CONTEXT) uv run pytest -m kind -v
+	COMPONENT=$(COMPONENT) ENGINE=$(ENGINE) CONTEXT=$(CONTEXT) uv run python -m tools.tremor_version pytest -m kind -v
 
 kind-down:
 	kind delete cluster --name $(CLUSTER)

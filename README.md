@@ -54,6 +54,25 @@ make kind-down
 
 `make reach` leaves its `/etc/hosts` line behind. Remove it when you are done.
 
+## Running with another Tremor
+
+Everything here runs against one pinned Tremor commit, named in `pyproject.toml`. To try another commit, tag or branch of the same repository for one run, set `TREMOR_REF`:
+
+```sh
+make e2e COMPONENT=podinfo TREMOR_REF=main
+make attack TREMOR_REF=main
+TREMOR_REF=my-branch uv run python -m tools.tremor_version \
+  tremor run kubernetes/podinfo/podinfo/loses-a-pod.yaml --context CONTEXT
+```
+
+`python -m tools.tremor_version` goes in front of any command that should use it. A plain `uv run` with `TREMOR_REF` set does not switch, and pytest stops rather than test the pin by mistake. Neither `pyproject.toml` nor `uv.lock` changes. The override resolves Tremor's dependencies afresh, not from the lock file. `make attack-images` and `make runner-image` build the decoy, firewall and runner images from the same `TREMOR_REF`, so an overridden run does not mix an old image with a new Tremor.
+
+The commit that ran is printed first, in the pytest header or above the command's output, and the kind tests save it as `tremor-version.txt` with their reports. Tremor's own `report.md` only gives its release number, so keep that line with any report you pass on.
+
+On GitHub, both kind workflows take the same value: **Actions**, the workflow, **Run workflow**, `tremor_ref`.
+
+The experiment files are not regenerated for the other version, so an older Tremor may refuse some of them.
+
 ## Attack-as-code
 
 [`attack/`](attack) holds one experiment for every attack step built into Tremor: Kubernetes API, in-pod, web, identity, AI and MCP, and network. Each runs only in a decoy namespace that the run creates and removes, and selects none of your pods. The [attack guide](attack/README.md) says what each one does, what should notice it, how to run it and what you can change.
