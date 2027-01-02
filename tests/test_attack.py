@@ -54,3 +54,8 @@ def test_its_header_says_what_it_does_and_what_to_change(path: Path) -> None:
     text = path.read_text(encoding="utf-8")
     for heading in ("# What it does:", "# Who should notice:", "# Needs:", "# To change:"):
         assert heading in text, f"{path.name} lacks {heading!r}"
+
+
+def test_the_attack_guide_lists_every_step() -> None:
+    guide = (ATTACK / "README.md").read_text(encoding="utf-8")
+    assert [s for s in ATTACK_STEPS if f"[{s}]({s}.yaml)" not in guide] == []
