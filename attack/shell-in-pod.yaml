@@ -1,8 +1,7 @@
 # Open a shell in a pod.
 #
 # What it does: Execs `echo tremor-shell-ok` in a busybox pod. The decoy is allowed to, so the
-#               outcome
-#               should be `allowed`.
+#               outcome should be `allowed`.
 # Sent by: the runner creates a throwaway pod in the decoy namespace, then deletes it.
 # Who should notice: ARTEXXETRA's `kube-service-shell` rule, if the exec succeeds.
 # Needs: TREMOR_PROBE_IMAGE (python3). See attack/README.md.

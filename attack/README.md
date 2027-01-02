@@ -89,6 +89,7 @@ uv run tremor run attack/list-secrets.yaml --approved --context kind-tremor-atta
 | [web-csrf-cookie-swap](web-csrf-cookie-swap.yaml) | Replay a CSRF token under someone else's cookie. | nothing yet |
 | [web-record-id-guessing](web-record-id-guessing.yaml) | Walk record IDs that belong to other people. | `walking-records` |
 | [web-hidden-parameter-discovery](web-hidden-parameter-discovery.yaml) | Hunt for a hidden sign-in field. | nothing yet |
+| [web-oauth-redirect-abuse](web-oauth-redirect-abuse.yaml) | Abuse loose redirect and consent checks on sign-in. | nothing yet |
 | [web-firewall-bypass](web-firewall-bypass.yaml) | Rewrite one request to slip past a web firewall. | nothing yet |
 | [web-request-handling](web-request-handling.yaml) | Send races and request smuggling shapes. | nothing yet |
 

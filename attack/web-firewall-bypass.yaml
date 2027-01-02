@@ -1,11 +1,13 @@
 # Rewrite one request to slip past a web firewall.
 #
 # What it does: Sends a harmless marked request with header and method overrides, dot segments
-#               and
-#               encodings.
+#               and encodings.
 # Sent by: an attacker pod, against a stand-in web site in the decoy namespace, behind a LeWAF
 #          proxy.
 # Who should notice: no ARTEXXETRA rule watches this yet. Use the report and your own tooling.
+# Decoy setup: nothing to deploy yourself. The run starts the stand-in and the attacker pod in
+#              the decoy namespace from the images below, and removes them afterwards. A LeWAF
+#              proxy goes in front of the stand-in.
 # Needs: TREMOR_PROBE_IMAGE (python3) and TREMOR_DECOY_WEB_IMAGE (Python and Tremor) and
 #        TREMOR_DECOY_FIREWALL_IMAGE (lewaf). See attack/README.md.
 # To change: the namespace, name, description, hypothesis and duration are yours to edit. The

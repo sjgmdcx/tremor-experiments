@@ -8,6 +8,7 @@ from typing import Any
 
 import pytest
 import yaml
+from tremor.attack_executor import TARGET_STEPS
 from tremor.schema import ATTACK_STEPS, parse_experiment
 
 ROOT = Path(__file__).parents[1]
@@ -59,3 +60,8 @@ def test_its_header_says_what_it_does_and_what_to_change(path: Path) -> None:
 def test_the_attack_guide_lists_every_step() -> None:
     guide = (ATTACK / "README.md").read_text(encoding="utf-8")
     assert [s for s in ATTACK_STEPS if f"[{s}]({s}.yaml)" not in guide] == []
+
+
+@pytest.mark.parametrize("path", [p for p in FILES if p.stem in TARGET_STEPS], ids=lambda p: p.stem)
+def test_a_step_with_a_stand_in_explains_the_decoy_setup(path: Path) -> None:
+    assert "# Decoy setup:" in path.read_text(encoding="utf-8")

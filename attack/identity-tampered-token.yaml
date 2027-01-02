@@ -3,6 +3,8 @@
 # What it does: Six sign-ins with tampered tokens.
 # Sent by: an attacker pod, against a stand-in web site in the decoy namespace.
 # Who should notice: ARTEXXETRA's `tampered-token` rule.
+# Decoy setup: nothing to deploy yourself. The run starts the stand-in and the attacker pod in
+#              the decoy namespace from the images below, and removes them afterwards.
 # Needs: TREMOR_PROBE_IMAGE (python3) and TREMOR_DECOY_WEB_IMAGE (Python and Tremor). See
 #        attack/README.md.
 # To change: the namespace, name, description, hypothesis and duration are yours to edit. The
