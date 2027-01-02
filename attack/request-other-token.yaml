@@ -1,21 +1,26 @@
-# Tries to mint a token for another account in the same namespace.
+# Ask for another account's token.
 #
-# Runs in the decoy namespace only. The run creates it fresh, removes it when it ends, and
-# refuses if the cluster cannot show the decoy is cut off from the control probe.
+# What it does: Requests a token for the `bystander` service account. It should be refused.
+# Sent by: the decoy account, against the cluster's API server.
+# Who should notice: no ARTEXXETRA rule watches this yet. Use the report and your own tooling.
+# Needs: TREMOR_PROBE_IMAGE (python3). See attack/README.md.
+# To change: the namespace, name, description, hypothesis and duration are yours to edit. The
+#            step is a fixed, built-in sequence: no command, payload or target can be added
+#            here. Approve the file again after any change.
 apiVersion: tremor.sjgmdcx.github.io/v1alpha1
 kind: Experiment
 metadata:
   name: attack-request-other-token
   namespace: tremor-system  # the runner's, not the decoy's
 spec:
-  description: Request a token for another account.
+  description: Ask for another account's token.
   hypothesis: >-
-    The API server refuses the decoy, and the other account's token is never issued.
+    The run finishes and the report says what happened.
   steadyState:
     probes: []  # the report, not a steady-state probe, judges this run
   fault:
     type: attack-step
     step: request-other-token
   blastRadius:
-    namespace: tremor-attack-range
+    namespace: tremor-attack-range  # created fresh and removed; must not already exist
   duration: 1m

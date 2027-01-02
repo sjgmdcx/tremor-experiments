@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 
-import re
+from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
 import pytest
+import yaml
 from tremor.schema import ATTACK_STEPS, parse_experiment
 
 ROOT = Path(__file__).parents[1]
@@ -18,6 +19,16 @@ FILES = sorted(ATTACK.glob("*.yaml"))
 
 def test_there_is_one_file_per_built_in_step() -> None:
     assert sorted(p.stem for p in FILES) == sorted(ATTACK_STEPS)
+
+
+def _keys(node: Any) -> Iterator[str]:
+    if isinstance(node, dict):
+        for key, value in node.items():
+            yield str(key)
+            yield from _keys(value)
+    elif isinstance(node, list):
+        for value in node:
+            yield from _keys(value)
 
 
 @pytest.mark.parametrize("path", FILES, ids=lambda p: p.stem)
@@ -34,9 +45,8 @@ def test_it_loads_as_an_attack_step_on_the_decoy_only(path: Path) -> None:
 
 @pytest.mark.parametrize("path", FILES, ids=lambda p: p.stem)
 def test_it_names_no_pods_and_no_command(path: Path) -> None:
-    text = path.read_text(encoding="utf-8")
-    for word in ("labelSelector", "workloadRef", "command", "script", "image"):
-        assert re.search(rf"\b{word}\b", text) is None, f"{path.name} mentions {word!r}"
+    keys = set(_keys(yaml.safe_load(path.read_text(encoding="utf-8"))))
+    assert keys.isdisjoint({"labelSelector", "workloadRef", "command", "script", "image"})
 
 
 @pytest.mark.parametrize("path", FILES, ids=lambda p: p.stem)

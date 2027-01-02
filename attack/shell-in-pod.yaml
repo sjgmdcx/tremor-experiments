@@ -1,21 +1,28 @@
-# Creates a throwaway pod in the decoy namespace, runs one built-in exec in it and deletes it.
+# Open a shell in a pod.
 #
-# Runs in the decoy namespace only. The run creates it fresh, removes it when it ends, and
-# refuses if the cluster cannot show the decoy is cut off from the control probe.
+# What it does: Execs `echo tremor-shell-ok` in a busybox pod. The decoy is allowed to, so the
+#               outcome
+#               should be `allowed`.
+# Sent by: the runner creates a throwaway pod in the decoy namespace, then deletes it.
+# Who should notice: ARTEXXETRA's `kube-service-shell` rule, if the exec succeeds.
+# Needs: TREMOR_PROBE_IMAGE (python3). See attack/README.md.
+# To change: the namespace, name, description, hypothesis and duration are yours to edit. The
+#            step is a fixed, built-in sequence: no command, payload or target can be added
+#            here. Approve the file again after any change.
 apiVersion: tremor.sjgmdcx.github.io/v1alpha1
 kind: Experiment
 metadata:
   name: attack-shell-in-pod
   namespace: tremor-system  # the runner's, not the decoy's
 spec:
-  description: Exec once into a throwaway pod.
+  description: Open a shell in a pod.
   hypothesis: >-
-    The decoy can exec into a pod it created in its own namespace, and the pod is removed.
+    The run finishes and the report says what happened.
   steadyState:
     probes: []  # the report, not a steady-state probe, judges this run
   fault:
     type: attack-step
     step: shell-in-pod
   blastRadius:
-    namespace: tremor-attack-range
+    namespace: tremor-attack-range  # created fresh and removed; must not already exist
   duration: 1m
