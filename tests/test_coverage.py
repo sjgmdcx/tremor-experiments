@@ -11,7 +11,7 @@ from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
-from tremor import schema
+from tremor import cli, schema
 from tremor.engines.base import BUILTIN_ENGINES
 from tremor.schema import Experiment, parse_experiment
 
@@ -57,3 +57,16 @@ def test_there_is_a_random_schedule_example() -> None:
 @pytest.mark.parametrize("path", FILES, ids=lambda p: str(p.relative_to(ROOT)))
 def test_it_loads(path: Path) -> None:
     parse_experiment(path.read_text(encoding="utf-8"))
+
+
+@pytest.mark.parametrize(
+    "path", sorted((ROOT / "faults").rglob("*.yaml")), ids=lambda p: str(p.relative_to(ROOT))
+)
+def test_a_file_under_faults_names_an_engine_that_can_run_it(
+    path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # These run as committed, with no --engine, so a file Tremor's own engine cannot run
+    # has to name one.
+    assert cli.main(["validate", str(path)]) == 0
+    output = capsys.readouterr()
+    assert "cannot run" not in output.out + output.err
