@@ -1,0 +1,20 @@
+name: Keeping up with Tremor
+
+# Fails when Tremor's main has a fault, engine or attack step that nothing here shows.
+on:
+  schedule:
+    - cron: "17 6 * * 1"  # Mondays
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  drift:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.13"
+      - run: make drift
