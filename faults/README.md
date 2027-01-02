@@ -27,6 +27,6 @@ uv run tremor run faults/istio/http-delay.yaml --context kind-tremor --dry-run
 make faults GROUP=istio          # runs every file in the folder
 ```
 
-For `toxiproxy/`, set `TREMOR_RUNNER_IMAGE` to a Tremor runner image first. Tremor starts a small Job from it that clears the fault if the run dies.
+For `toxiproxy/`, Tremor starts a small Job that clears the fault if the run dies, from a Tremor runner image. On kind, run `make runner-image` and `export TREMOR_RUNNER_IMAGE=tremor-runner:local` first.
 
 Node and control-plane faults need extra setup that can stop a node, so follow Tremor's [node faults](https://github.com/sjgmdcx/tremor#node-faults) section. After `make tremor-src`, the cluster and tool config files are in `.tremor/examples/kind/nodes/` and `.tremor/examples/kind/control-plane/`.

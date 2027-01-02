@@ -11,7 +11,7 @@ TREMOR_ARCHIVE = $(shell sed -n 's|^tremor = { git = "\(.*\)", rev = "\(.*\)" }|
 ENGINE      ?= kubernetes
 CHAOS_MESH_VERSION ?= 2.8.10
 
-.PHONY: generate check kind-up chaos-mesh-up install reach e2e kind-down attack-kind-up attack-images attack tremor-src kind-faults faults drift
+.PHONY: generate check kind-up chaos-mesh-up install reach e2e kind-down attack-kind-up attack-images attack runner-image tremor-src kind-faults faults drift
 
 generate:
 	uv run python -m tools.catalogue
@@ -86,6 +86,11 @@ UP_litmus        := litmus-up
 
 kind-faults: tremor-src
 	$(MAKE) -C .tremor kind-up $(UP_$(GROUP))
+
+# A runner image of the pinned Tremor, loaded into kind, for the TCP faults' clean-up Job.
+runner-image:
+	printf 'FROM python:3.13-slim\nRUN pip install --no-cache-dir %s\nUSER 65532\nENTRYPOINT ["python","-m","tremor"]\n' '$(TREMOR_ARCHIVE)' | docker build -t tremor-runner:local -
+	kind load docker-image tremor-runner:local --name $(CLUSTER)
 
 faults:
 	FAULTS=$(GROUP) uv run pytest tests/test_kind_faults.py -v

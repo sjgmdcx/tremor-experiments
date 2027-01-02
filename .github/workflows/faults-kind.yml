@@ -43,11 +43,12 @@ jobs:
             sudo modprobe -a $modules
           }
       - run: make kind-faults GROUP=${{ matrix.group }}
-      - name: The runner image of the pinned Tremor, for the TCP clean-up Job
+      # Built here, because Tremor publishes no image for every commit.
+      - name: A runner image for the TCP clean-up Job
         if: matrix.group == 'toxiproxy'
         run: |
-          rev=$(sed -n 's/^tremor = .*rev = "\([0-9a-f]\{12\}\).*/\1/p' pyproject.toml)
-          echo "TREMOR_RUNNER_IMAGE=ghcr.io/sjgmdcx/tremor-runner:sha-${rev}" >> "$GITHUB_ENV"
+          make runner-image
+          echo "TREMOR_RUNNER_IMAGE=tremor-runner:local" >> "$GITHUB_ENV"
       - run: make faults GROUP=${{ matrix.group }}
       - name: What the cluster looked like
         if: failure()
