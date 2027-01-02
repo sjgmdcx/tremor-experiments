@@ -22,6 +22,7 @@ spec:
         expectStatus: 200
         timeoutSeconds: 2
   fault:
+    engine: chaos-mesh  # or litmus, where it supports the fault
     type: network-partition
     peer:                        # leave peer out to cut the pods off from everything
       labelSelector: app=fragile # pods in the blast radius's namespace, or cidrs: [...]

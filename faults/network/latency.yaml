@@ -23,6 +23,7 @@ spec:
         expectStatus: 200
         timeoutSeconds: 3
   fault:
+    engine: chaos-mesh  # or litmus, where it supports the fault
     type: network-latency
     latency: 300ms
     jitter: 50ms

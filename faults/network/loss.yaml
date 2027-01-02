@@ -25,6 +25,7 @@ spec:
         timeoutSeconds: 5
         toleratedFailures: 2  # an unlucky run of lost packets is not an outage
   fault:
+    engine: chaos-mesh  # or litmus, where it supports the fault
     type: network-loss
     percent: 10
   blastRadius:

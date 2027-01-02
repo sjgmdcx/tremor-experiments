@@ -24,6 +24,7 @@ spec:
         timeoutSeconds: 2
         toleratedFailures: 2     # until the pod is marked unready, some requests still reach it
   fault:
+    engine: chaos-mesh  # or litmus, where it supports the fault
     type: container-kill
     container: web
   blastRadius:

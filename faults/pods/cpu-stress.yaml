@@ -23,6 +23,7 @@ spec:
         expectStatus: 200
         timeoutSeconds: 2
   fault:
+    engine: chaos-mesh  # or litmus, where it supports the fault
     type: pod-stress
     stressor: cpu
     workers: 1
