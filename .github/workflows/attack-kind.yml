@@ -1,6 +1,12 @@
 name: Attack experiments on kind
 
 on:
+  workflow_dispatch:
+    inputs:
+      tremor_ref:
+        description: Tremor commit, tag or branch for this run. Empty uses the pin.
+        type: string
+        default: ""
   pull_request:
   push:
     branches: [main]
@@ -31,8 +37,9 @@ jobs:
         env:
           ATTACK: "1"
           CONTEXT: kind-tremor-attack
+          TREMOR_REF: ${{ inputs.tremor_ref }}
           ATTACK_REPORT_DIR: ${{ runner.temp }}/attack-reports
-        run: uv run pytest tests/test_kind_attack.py -v
+        run: uv run python -m tools.tremor_version pytest tests/test_kind_attack.py -v
       - name: Keep the attack reports
         if: always()
         uses: actions/upload-artifact@v4
