@@ -23,7 +23,8 @@ def test_without_a_ref_the_command_runs_on_the_pin() -> None:
 @pytest.mark.parametrize("ref", ["main", "v1.2.0", "claude/some-branch", "e7ed0eb"])
 def test_a_ref_is_taken_from_the_repository_pyproject_names(ref: str) -> None:
     assert tremor_version.command(PYPROJECT, ref, ["tremor", "--version"]) == [
-        *("uv", "run", "--with", f"tremor @ git+https://example.org/fork/tremor@{ref}"),
+        *("uv", "run", "--refresh-package", "tremor"),
+        *("--with", f"tremor @ git+https://example.org/fork/tremor@{ref}"),
         *("tremor", "--version"),
     ]
 
@@ -51,3 +52,12 @@ def test_an_override_that_did_not_take_effect_is_an_error() -> None:
 
 def test_the_installed_build_can_be_read() -> None:
     assert len(tremor_version.installed().commit) == 40
+
+
+def test_the_line_is_left_beside_the_reports(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.delenv("TREMOR_REF", raising=False)
+    tremor_version.record(tmp_path / "reports")
+    text = (tmp_path / "reports" / "tremor-version.txt").read_text(encoding="utf-8")
+    assert text == f"Tremor commit {tremor_version.installed().commit} (pinned)\n"

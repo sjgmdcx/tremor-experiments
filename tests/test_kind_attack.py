@@ -17,6 +17,8 @@ from pathlib import Path
 import pytest
 from tremor import cli
 
+from tools import tremor_version
+
 ROOT = Path(__file__).parents[1]
 ATTACK = ROOT / "attack"
 CONTEXT = os.environ.get("CONTEXT", "kind-tremor")
@@ -98,6 +100,7 @@ def test_the_run_finishes_reports_and_removes_its_decoy(
     approvals = tmp_path / "approvals"
     # CI sets ATTACK_REPORT_DIR so the reports can be uploaded as an artifact.
     reports = Path(os.environ.get("ATTACK_REPORT_DIR", tmp_path / "reports"))
+    tremor_version.record(reports)
     assert (
         cli.main(["approve", str(path), "--by", CI_APPROVER, "--approvals-dir", str(approvals)])
         == 0

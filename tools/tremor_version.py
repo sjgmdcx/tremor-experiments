@@ -23,7 +23,7 @@ from pathlib import Path
 if sys.version_info >= (3, 11):
     import tomllib
 else:
-    import tomli as tomllib
+    import tomli as tomllib  # type: ignore[import-not-found, unused-ignore]
 
 PYPROJECT = Path(__file__).parents[1] / "pyproject.toml"
 VARIABLE = "TREMOR_REF"
@@ -58,6 +58,13 @@ def describe(build: Build, ref: str | None) -> str:
     return f"Tremor commit {build.commit} ({VARIABLE}={ref}, not the pin)"
 
 
+def record(folder: Path) -> None:
+    """Leave the line beside the reports: Tremor's own only give its release number."""
+    folder.mkdir(parents=True, exist_ok=True)
+    line = describe(installed(), os.environ.get(VARIABLE))
+    (folder / "tremor-version.txt").write_text(f"{line}\n", encoding="utf-8")
+
+
 def command(pyproject: str, ref: str | None, argv: Sequence[str]) -> list[str]:
     """``uv run``, with the Tremor at ``ref`` layered on top when there is one."""
     if not ref:
@@ -65,7 +72,9 @@ def command(pyproject: str, ref: str | None, argv: Sequence[str]) -> list[str]:
     if not _REF.fullmatch(ref):
         raise SystemExit(f"{VARIABLE}={ref!r} is not a commit, tag or branch name")
     url = tomllib.loads(pyproject)["tool"]["uv"]["sources"]["tremor"]["git"]
-    return ["uv", "run", "--with", f"tremor @ git+{url}@{ref}", *argv]
+    # Refreshed, so a branch means its head now and not what uv fetched last time.
+    refresh = ["--refresh-package", "tremor"]
+    return ["uv", "run", *refresh, "--with", f"tremor @ git+{url}@{ref}", *argv]
 
 
 def main(argv: Sequence[str] | None = None) -> int:
