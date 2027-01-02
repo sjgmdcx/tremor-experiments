@@ -36,11 +36,9 @@ jobs:
         env:
           TREMOR_DECOY_WEB_IMAGE: tremor-decoy:local
           TREMOR_DECOY_FIREWALL_IMAGE: tremor-firewall:local
-          ATTACK: "1"
-          CONTEXT: kind-tremor-attack
           TREMOR_REF: ${{ inputs.tremor_ref }}
           ATTACK_REPORT_DIR: ${{ runner.temp }}/attack-reports
-        run: uv run python -m tools.tremor_version pytest tests/test_kind_attack.py -v
+        run: make attack
       - name: Keep the attack reports
         if: always()
         uses: actions/upload-artifact@v4

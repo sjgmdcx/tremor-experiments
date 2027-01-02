@@ -73,7 +73,7 @@ attack-images:
 	kind load docker-image tremor-decoy:local tremor-firewall:local --name $(ATTACK_CLUSTER)
 
 attack:
-	ATTACK=1 CONTEXT=kind-$(ATTACK_CLUSTER) uv run pytest tests/test_kind_attack.py -v
+	ATTACK=1 CONTEXT=kind-$(ATTACK_CLUSTER) uv run python -m tools.tremor_version pytest tests/test_kind_attack.py -v
 
 # The pinned Tremor's source, for its example apps and engine installs.
 tremor-src:
@@ -99,7 +99,7 @@ runner-image:
 	kind load docker-image tremor-runner:local --name $(CLUSTER)
 
 faults:
-	FAULTS=$(GROUP) uv run pytest tests/test_kind_faults.py -v
+	FAULTS=$(GROUP) uv run python -m tools.tremor_version pytest tests/test_kind_faults.py -v
 
 # Moves the pin to Tremor's main, in the working tree only, and checks nothing is missing.
 drift:
