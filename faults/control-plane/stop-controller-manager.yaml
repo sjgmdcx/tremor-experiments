@@ -1,0 +1,37 @@
+# From Tremor's kind examples (control-plane/stop-controller-manager.tremor.yaml). Aimed at Tremor's own demo app.
+# Set up: make -C .tremor demo-up, with TREMOR_CONFIG as in faults/README.md.
+# To use it on your own service, change the probe url and allowedHosts, then blastRadius
+# and any name under fault. Run with --dry-run first.
+apiVersion: tremor.sjgmdcx.github.io/v1alpha1
+kind: Experiment
+metadata:
+  name: demo-survives-controller-manager-loss
+spec:
+  description: Stop kube-controller-manager on the kind control plane and check the demo keeps answering.
+  hypothesis: >-
+    With kube-controller-manager stopped for 30 seconds, running demo pods keep
+    serving, and the component and all three demo pods are Ready again within
+    120 seconds of restore.
+  steadyState:
+    allowedHosts:
+      - 127.0.0.1
+    intervalSeconds: 2
+    probes:
+      - name: demo-responds
+        type: http
+        url: http://127.0.0.1:30080/
+        expectStatus: 200
+        timeoutSeconds: 2
+  fault:
+    type: control-plane-stop
+    component: kube-controller-manager
+  blastRadius:
+    namespace: tremor-demo
+    labelSelector: app=demo
+    maxPods: 1
+  abortConditions:
+    - probe: demo-responds
+      consecutiveFailures: 3
+  duration: 30s
+  restore:
+    timeoutSeconds: 120

@@ -58,6 +58,14 @@ make kind-down
 
 [`attack/`](attack) holds one experiment for every attack step built into Tremor: Kubernetes API, in-pod, web, identity, AI and MCP, and network. Each runs only in a decoy namespace that the run creates and removes, and selects none of your pods. The [attack guide](attack/README.md) says what each one does, what should notice it, how to run it and what you can change.
 
+## Every other fault and engine
+
+[`faults/`](faults) has an experiment for each fault type and engine the catalogue does not cover: Istio, Envoy Gateway, Toxiproxy, LitmusChaos, network and pod faults, node and control-plane faults and random schedules. The [guide](faults/README.md) says how to set each one up and which run in CI.
+
+## Keeping up with Tremor
+
+`make check` fails if the pinned Tremor has a fault type, engine or attack step with no experiment. A weekly workflow runs `make drift`, which does the same against Tremor's `main`.
+
 ## Delivering them with GitOps
 
 Point Flux or Argo CD at one component's directory, at a tag or commit you have reviewed. The [Tremor docs](https://github.com/sjgmdcx/tremor/blob/main/docs/starters.md#delivering-them-with-gitops) have both manifests. The [in-cluster runner](https://github.com/sjgmdcx/tremor/blob/main/docs/runner.md) also needs to be allowed to act there. For `kubernetes/podinfo`:

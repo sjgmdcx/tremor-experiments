@@ -11,7 +11,7 @@ TREMOR_ARCHIVE = $(shell sed -n 's|^tremor = { git = "\(.*\)", rev = "\(.*\)" }|
 ENGINE      ?= kubernetes
 CHAOS_MESH_VERSION ?= 2.8.10
 
-.PHONY: generate check kind-up chaos-mesh-up install reach e2e kind-down attack-kind-up attack-images attack
+.PHONY: generate check kind-up chaos-mesh-up install reach e2e kind-down attack-kind-up attack-images attack tremor-src kind-faults faults drift
 
 generate:
 	uv run python -m tools.catalogue
@@ -68,3 +68,31 @@ attack-images:
 
 attack:
 	ATTACK=1 CONTEXT=kind-$(ATTACK_CLUSTER) uv run pytest tests/test_kind_attack.py -v
+
+# The pinned Tremor's source, for its example apps and engine installs.
+tremor-src:
+	rm -rf .tremor && mkdir .tremor
+	curl -fsSL --retry 3 $(TREMOR_ARCHIVE) | tar -xz -C .tremor --strip-components=1
+
+# GROUP is a folder under faults/. Sets up kind and what that group needs.
+GROUP ?= native
+UP_native        := demo-up
+UP_network       := demo-up chaos-mesh-up
+UP_pods          := demo-up chaos-mesh-up
+UP_istio         := istio-up
+UP_envoy-gateway := envoy-gateway-up
+UP_toxiproxy     := toxiproxy-up
+UP_litmus        := litmus-up
+
+kind-faults: tremor-src
+	$(MAKE) -C .tremor kind-up $(UP_$(GROUP))
+
+faults:
+	FAULTS=$(GROUP) uv run pytest tests/test_kind_faults.py -v
+
+# Moves the pin to Tremor's main, in the working tree only, and checks nothing is missing.
+drift:
+	sed -i.bak 's|\(^tremor = .*rev = "\)[0-9a-f]*"|\1main"|' pyproject.toml && rm pyproject.toml.bak
+	uv lock --upgrade-package tremor
+	uv sync
+	uv run pytest tests/test_coverage.py tests/test_attack.py tests/test_catalogue.py

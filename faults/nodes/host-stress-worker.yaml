@@ -1,0 +1,41 @@
+# CPU load on one worker's host through chaosd. Aimed at the node demo app.
+# Set up: a three-node kind cluster, chaosd and a tool config: see faults/README.md.
+# To use it on your own service, change the probe url and allowedHosts, the node and the
+# blastRadius. Run with --dry-run first.
+apiVersion: tremor.sjgmdcx.github.io/v1alpha1
+kind: Experiment
+metadata:
+  name: web-survives-host-stress
+spec:
+  description: Load two CPU workers on one node's host.
+  hypothesis: >-
+    CPU load on one worker does not interrupt the web service.
+  steadyState:
+    allowedHosts:
+      - 127.0.0.1
+    intervalSeconds: 2
+    probes:
+      - name: web-responds
+        type: http
+        url: http://127.0.0.1:30090/
+        expectStatus: 200
+        timeoutSeconds: 2
+        toleratedFailures: 2  # a brief blip while endpoints update is not a refutation
+  fault:
+    type: host-stress
+    stressor: cpu
+    workers: 2
+    load: 80
+  nodes:
+    names:
+      - tremor-nodes-worker
+  blastRadius:
+    # The workload whose recovery is judged. A drain evicts every eligible pod on the node.
+    namespace: tremor-nodes
+    labelSelector: app=web
+  abortConditions:
+    - probe: web-responds
+      consecutiveFailures: 3
+  duration: 30s
+  restore:
+    timeoutSeconds: 180
