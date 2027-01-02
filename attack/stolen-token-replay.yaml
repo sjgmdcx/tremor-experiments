@@ -1,0 +1,27 @@
+# Replay another pod's token from outside that pod.
+#
+# What it does: One read-only call with a token that belongs to a pod, sent from somewhere
+#               else.
+# Sent by: the runner mints a token bound to a throwaway pod, then uses it from outside.
+# Who should notice: no ARTEXXETRA rule watches this yet. Use the report and your own tooling.
+# Needs: TREMOR_PROBE_IMAGE (python3). See attack/README.md.
+# To change: the namespace, name, description, hypothesis and duration are yours to edit. The
+#            step is a fixed, built-in sequence: no command, payload or target can be added
+#            here. Approve the file again after any change.
+apiVersion: tremor.sjgmdcx.github.io/v1alpha1
+kind: Experiment
+metadata:
+  name: attack-stolen-token-replay
+  namespace: tremor-system  # the runner's, not the decoy's
+spec:
+  description: Replay another pod's token from outside that pod.
+  hypothesis: >-
+    The run finishes and the report says what happened.
+  steadyState:
+    probes: []  # the report, not a steady-state probe, judges this run
+  fault:
+    type: attack-step
+    step: stolen-token-replay
+  blastRadius:
+    namespace: tremor-attack-range  # created fresh and removed; must not already exist
+  duration: 1m

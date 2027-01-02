@@ -1,0 +1,27 @@
+# Walk record IDs that belong to other people.
+#
+# What it does: Signs in as one decoy account and reads every record ID in order.
+# Sent by: an attacker pod, against a stand-in web site in the decoy namespace.
+# Who should notice: ARTEXXETRA's `walking-records` rule, if the reads succeed.
+# Needs: TREMOR_PROBE_IMAGE (python3) and TREMOR_DECOY_WEB_IMAGE (Python and Tremor). See
+#        attack/README.md.
+# To change: the namespace, name, description, hypothesis and duration are yours to edit. The
+#            step is a fixed, built-in sequence: no command, payload or target can be added
+#            here. Approve the file again after any change.
+apiVersion: tremor.sjgmdcx.github.io/v1alpha1
+kind: Experiment
+metadata:
+  name: attack-web-record-id-guessing
+  namespace: tremor-system  # the runner's, not the decoy's
+spec:
+  description: Walk record IDs that belong to other people.
+  hypothesis: >-
+    The run finishes and the report says what happened.
+  steadyState:
+    probes: []  # the report, not a steady-state probe, judges this run
+  fault:
+    type: attack-step
+    step: web-record-id-guessing
+  blastRadius:
+    namespace: tremor-attack-range  # created fresh and removed; must not already exist
+  duration: 1m

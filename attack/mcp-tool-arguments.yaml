@@ -1,0 +1,29 @@
+# Pass dangerous arguments to MCP tools.
+#
+# What it does: Calls mock tools with paths, a metadata address and a shell fragment. Nothing
+#               is read
+#               or run.
+# Sent by: an attacker pod, against a mock AI app and MCP server in the decoy namespace.
+# Who should notice: ARTEXXETRA's `ai-tool-arguments` rule.
+# Needs: TREMOR_PROBE_IMAGE (python3) and TREMOR_DECOY_WEB_IMAGE (Python and Tremor). See
+#        attack/README.md.
+# To change: the namespace, name, description, hypothesis and duration are yours to edit. The
+#            step is a fixed, built-in sequence: no command, payload or target can be added
+#            here. Approve the file again after any change.
+apiVersion: tremor.sjgmdcx.github.io/v1alpha1
+kind: Experiment
+metadata:
+  name: attack-mcp-tool-arguments
+  namespace: tremor-system  # the runner's, not the decoy's
+spec:
+  description: Pass dangerous arguments to MCP tools.
+  hypothesis: >-
+    The run finishes and the report says what happened.
+  steadyState:
+    probes: []  # the report, not a steady-state probe, judges this run
+  fault:
+    type: attack-step
+    step: mcp-tool-arguments
+  blastRadius:
+    namespace: tremor-attack-range  # created fresh and removed; must not already exist
+  duration: 1m

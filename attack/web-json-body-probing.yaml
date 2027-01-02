@@ -1,0 +1,27 @@
+# Send JSON bodies of growing size to an API.
+#
+# What it does: Posts twelve bodies, each one a little longer, to find a limit or a crash.
+# Sent by: an attacker pod, against a stand-in web site in the decoy namespace.
+# Who should notice: ARTEXXETRA's `body-probing` rule.
+# Needs: TREMOR_PROBE_IMAGE (python3) and TREMOR_DECOY_WEB_IMAGE (Python and Tremor). See
+#        attack/README.md.
+# To change: the namespace, name, description, hypothesis and duration are yours to edit. The
+#            step is a fixed, built-in sequence: no command, payload or target can be added
+#            here. Approve the file again after any change.
+apiVersion: tremor.sjgmdcx.github.io/v1alpha1
+kind: Experiment
+metadata:
+  name: attack-web-json-body-probing
+  namespace: tremor-system  # the runner's, not the decoy's
+spec:
+  description: Send JSON bodies of growing size to an API.
+  hypothesis: >-
+    The run finishes and the report says what happened.
+  steadyState:
+    probes: []  # the report, not a steady-state probe, judges this run
+  fault:
+    type: attack-step
+    step: web-json-body-probing
+  blastRadius:
+    namespace: tremor-attack-range  # created fresh and removed; must not already exist
+  duration: 1m

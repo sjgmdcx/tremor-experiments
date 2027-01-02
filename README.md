@@ -54,29 +54,9 @@ make kind-down
 
 `make reach` leaves its `/etc/hosts` line behind. Remove it when you are done.
 
-## Attack templates
+## Attack-as-code
 
-`attack/` holds one experiment per built-in Kubernetes attack step: eight in all. Each one runs only in a decoy namespace, `tremor-attack-range`, which the run creates, uses and removes. It selects no pods, so it cannot touch your workloads, and a run refuses to start unless the cluster shows the decoy is cut off from a control probe.
-
-The steps test how a cluster answers an account that has been compromised: whether it lets the account list secrets, request another account's token, create a privileged pod, or bind itself to cluster-admin. Each run writes a report of what the API server said, which your detection tooling can then judge.
-
-These need an approval, and the run needs the probe settings. Set these first:
-
-```sh
-export TREMOR_ATTACK_CONTROL_NAMESPACE=attack-listener  # a namespace with no deny-all policy
-export TREMOR_PROBE_IMAGE=python:3.13-alpine            # any image with python3
-export TREMOR_ATTACK_PROBES=listener=10.0.0.5:8080      # a target in the control namespace
-export TREMOR_LEDGER_NAMESPACE=tremor-system
-```
-
-Then approve and run one:
-
-```sh
-tremor approve attack/list-secrets.yaml --by NAME
-tremor run attack/list-secrets.yaml --approved --context CONTEXT
-```
-
-The kind workflow, `.github/workflows/attack-kind.yml`, runs every file on a cluster with Calico, which enforces NetworkPolicy. kindnet does not, so the isolation check would pass for the wrong reason on it.
+[`attack/`](attack) holds one experiment for every attack step built into Tremor: Kubernetes API, in-pod, web, identity, AI and MCP, and network. Each runs only in a decoy namespace that the run creates and removes, and selects none of your pods. The [attack guide](attack/README.md) says what each one does, what should notice it, how to run it and what you can change.
 
 ## Delivering them with GitOps
 

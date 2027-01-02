@@ -3,10 +3,15 @@ K8S_VERSION ?= v1.37.0
 CLUSTER     ?= tremor
 CONTEXT     := kind-$(CLUSTER)
 COMPONENT   ?= podinfo
+ATTACK_CLUSTER ?= tremor-attack
+CALICO_VERSION ?= v3.29.1
+LEWAF_VERSION  ?= 0.7.6
+# The pinned Tremor, as an archive pip can install, read from pyproject.toml.
+TREMOR_ARCHIVE = $(shell sed -n 's|^tremor = { git = "\(.*\)", rev = "\(.*\)" }|\1/archive/\2.tar.gz|p' pyproject.toml)
 ENGINE      ?= kubernetes
 CHAOS_MESH_VERSION ?= 2.8.10
 
-.PHONY: generate check kind-up chaos-mesh-up install reach e2e kind-down
+.PHONY: generate check kind-up chaos-mesh-up install reach e2e kind-down attack-kind-up attack-images attack
 
 generate:
 	uv run python -m tools.catalogue
@@ -47,3 +52,19 @@ e2e:
 
 kind-down:
 	kind delete cluster --name $(CLUSTER)
+
+# A cluster whose network plugin enforces NetworkPolicy, which the attack steps need.
+attack-kind-up:
+	kind create cluster --name $(ATTACK_CLUSTER) --image kindest/node:$(K8S_VERSION) --config tests/kind-attack.yaml
+	kubectl --context kind-$(ATTACK_CLUSTER) apply -f https://raw.githubusercontent.com/projectcalico/calico/$(CALICO_VERSION)/manifests/calico.yaml
+	kubectl --context kind-$(ATTACK_CLUSTER) -n kube-system rollout status ds/calico-node --timeout=300s
+	kubectl --context kind-$(ATTACK_CLUSTER) wait --for=condition=Ready nodes --all --timeout=300s
+
+# The stand-ins the attack steps run: the decoy site and the firewall in front of it.
+attack-images:
+	printf 'FROM python:3.13-slim\nRUN pip install --no-cache-dir %s\n' '$(TREMOR_ARCHIVE)' | docker build -t tremor-decoy:local -
+	printf 'FROM python:3.13-slim\nRUN pip install --no-cache-dir lewaf==$(LEWAF_VERSION)\n' | docker build -t tremor-firewall:local -
+	kind load docker-image tremor-decoy:local tremor-firewall:local --name $(ATTACK_CLUSTER)
+
+attack:
+	ATTACK=1 CONTEXT=kind-$(ATTACK_CLUSTER) uv run pytest tests/test_kind_attack.py -v
