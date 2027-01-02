@@ -1,6 +1,12 @@
 name: CI
 
 on:
+  workflow_dispatch:
+    inputs:
+      tremor_ref:
+        description: Tremor commit, tag or branch for this run. Empty uses the pin.
+        type: string
+        default: ""
   pull_request:
   push:
     branches: [main]
@@ -32,6 +38,7 @@ jobs:
       COMPONENT: ${{ matrix.component }}
       ENGINE: ${{ matrix.engine }}
       KIND_VERSION: v0.33.0
+      TREMOR_REF: ${{ inputs.tremor_ref }}
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
@@ -71,5 +78,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: reports-${{ matrix.component }}-${{ matrix.engine }}
-          path: /tmp/pytest-of-*/**/report.*
+          path: |
+            /tmp/pytest-of-*/**/report.*
+            /tmp/pytest-of-*/**/tremor-version.txt
           if-no-files-found: ignore

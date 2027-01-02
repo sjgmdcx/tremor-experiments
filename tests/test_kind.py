@@ -17,7 +17,7 @@ import pytest
 from tremor import cli
 from tremor.schema import parse_experiment
 
-from tools import catalogue
+from tools import catalogue, tremor_version
 
 ROOT = Path(__file__).parents[1]
 CATALOGUE = catalogue.load(ROOT / "catalogue.yaml")
@@ -67,6 +67,7 @@ def test_it_holds(path: Path, tmp_path: Path) -> None:
         time.sleep(2)
 
     argv = ["run", str(ROOT / path), "--engine", ENGINE, "--context", CONTEXT, "--yes"]
+    tremor_version.record(tmp_path / "reports")
     code = cli.main([*argv, "--report-dir", str(tmp_path / "reports")])
     reports = list(tmp_path.rglob("report.json"))
     assert reports, f"no report, exit code {code}"

@@ -42,8 +42,9 @@ reach:
 		via $$(docker inspect -f '{{.NetworkSettings.Networks.kind.IPAddress}}' $(CLUSTER)-control-plane)
 	uv run python -m tools.install $(COMPONENT) --context $(CONTEXT) --hosts | sudo tee -a /etc/hosts
 
+# TREMOR_REF=<commit, tag or branch> runs this once against another Tremor.
 e2e:
-	COMPONENT=$(COMPONENT) ENGINE=$(ENGINE) CONTEXT=$(CONTEXT) uv run pytest -m kind -v
+	COMPONENT=$(COMPONENT) ENGINE=$(ENGINE) CONTEXT=$(CONTEXT) uv run python -m tools.tremor_version pytest -m kind -v
 
 kind-down:
 	kind delete cluster --name $(CLUSTER)
