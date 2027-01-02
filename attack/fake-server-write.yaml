@@ -1,0 +1,28 @@
+# A fake web server writes a script into the system directories.
+#
+# What it does: The same disguise, writing an executable file under /usr in a throwaway pod.
+# Sent by: the runner creates a throwaway pod in the decoy namespace, then deletes it.
+# Who should notice: a process sensor such as Tetragon. attack-judge marks it `not judged`,
+#                    because a
+#                    host detection names only a machine.
+# Needs: TREMOR_PROBE_IMAGE (python3). See attack/README.md.
+# To change: the namespace, name, description, hypothesis and duration are yours to edit. The
+#            step is a fixed, built-in sequence: no command, payload or target can be added
+#            here. Approve the file again after any change.
+apiVersion: tremor.sjgmdcx.github.io/v1alpha1
+kind: Experiment
+metadata:
+  name: attack-fake-server-write
+  namespace: tremor-system  # the runner's, not the decoy's
+spec:
+  description: A fake web server writes a script into the system directories.
+  hypothesis: >-
+    The run finishes and the report says what happened.
+  steadyState:
+    probes: []  # the report, not a steady-state probe, judges this run
+  fault:
+    type: attack-step
+    step: fake-server-write
+  blastRadius:
+    namespace: tremor-attack-range  # created fresh and removed; must not already exist
+  duration: 1m

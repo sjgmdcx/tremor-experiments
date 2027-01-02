@@ -3,10 +3,20 @@ K8S_VERSION ?= v1.37.0
 CLUSTER     ?= tremor
 CONTEXT     := kind-$(CLUSTER)
 COMPONENT   ?= podinfo
+ATTACK_CLUSTER ?= tremor-attack
+CALICO_VERSION ?= v3.29.1
+LEWAF_VERSION  ?= 0.7.6
+# The Tremor these images are built from: the pin in pyproject.toml, or TREMOR_REF for one run.
+TREMOR_REPO := $(shell sed -n 's|^tremor = { git = "\(.*\)", rev = ".*" }|\1|p' pyproject.toml)
+TREMOR_PIN  := $(shell sed -n 's|^tremor = { git = ".*", rev = "\(.*\)" }|\1|p' pyproject.toml)
+ifeq ($(strip $(TREMOR_REF)),)
+TREMOR_REF := $(TREMOR_PIN)
+endif
+TREMOR_ARCHIVE = $(TREMOR_REPO)/archive/$(TREMOR_REF).tar.gz
 ENGINE      ?= kubernetes
 CHAOS_MESH_VERSION ?= 2.8.10
 
-.PHONY: generate check kind-up chaos-mesh-up install reach e2e kind-down
+.PHONY: generate check kind-up chaos-mesh-up install reach e2e kind-down attack-kind-up attack-images attack runner-image tremor-src kind-faults faults drift
 
 generate:
 	uv run python -m tools.catalogue
@@ -48,3 +58,52 @@ e2e:
 
 kind-down:
 	kind delete cluster --name $(CLUSTER)
+
+# A cluster whose network plugin enforces NetworkPolicy, which the attack steps need.
+attack-kind-up:
+	kind create cluster --name $(ATTACK_CLUSTER) --image kindest/node:$(K8S_VERSION) --config tests/kind-attack.yaml
+	kubectl --context kind-$(ATTACK_CLUSTER) apply -f https://raw.githubusercontent.com/projectcalico/calico/$(CALICO_VERSION)/manifests/calico.yaml
+	kubectl --context kind-$(ATTACK_CLUSTER) -n kube-system rollout status ds/calico-node --timeout=300s
+	kubectl --context kind-$(ATTACK_CLUSTER) wait --for=condition=Ready nodes --all --timeout=300s
+
+# The stand-ins the attack steps run: the decoy site and the firewall in front of it.
+attack-images:
+	printf 'FROM python:3.13-slim\nRUN pip install --no-cache-dir %s\n' '$(TREMOR_ARCHIVE)' | docker build -t tremor-decoy:local -
+	printf 'FROM python:3.13-slim\nRUN pip install --no-cache-dir lewaf==$(LEWAF_VERSION)\n' | docker build -t tremor-firewall:local -
+	kind load docker-image tremor-decoy:local tremor-firewall:local --name $(ATTACK_CLUSTER)
+
+attack:
+	ATTACK=1 CONTEXT=kind-$(ATTACK_CLUSTER) uv run python -m tools.tremor_version pytest tests/test_kind_attack.py -v
+
+# The pinned Tremor's source, for its example apps and engine installs.
+tremor-src:
+	rm -rf .tremor && mkdir .tremor
+	curl -fsSL --retry 3 $(TREMOR_ARCHIVE) | tar -xz -C .tremor --strip-components=1
+
+# GROUP is a folder under faults/. Sets up kind and what that group needs.
+GROUP ?= native
+UP_native        := demo-up
+UP_network       := demo-up chaos-mesh-up
+UP_pods          := demo-up chaos-mesh-up
+UP_istio         := istio-up
+UP_envoy-gateway := envoy-gateway-up
+UP_toxiproxy     := toxiproxy-up
+UP_litmus        := litmus-up
+
+kind-faults: tremor-src
+	$(MAKE) -C .tremor kind-up $(UP_$(GROUP))
+
+# A runner image of the pinned Tremor, loaded into kind, for the TCP faults' clean-up Job.
+runner-image:
+	printf 'FROM python:3.13-slim\nRUN pip install --no-cache-dir %s\nUSER 65532\nENTRYPOINT ["python","-m","tremor"]\n' '$(TREMOR_ARCHIVE)' | docker build -t tremor-runner:local -
+	kind load docker-image tremor-runner:local --name $(CLUSTER)
+
+faults:
+	FAULTS=$(GROUP) uv run python -m tools.tremor_version pytest tests/test_kind_faults.py -v
+
+# Moves the pin to Tremor's main, in the working tree only, and checks nothing is missing.
+drift:
+	sed -i.bak 's|\(^tremor = .*rev = "\)[0-9a-f]*"|\1main"|' pyproject.toml && rm pyproject.toml.bak
+	uv lock --upgrade-package tremor
+	uv sync
+	uv run pytest tests/test_coverage.py tests/test_attack.py tests/test_catalogue.py

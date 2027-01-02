@@ -60,11 +60,12 @@ Everything here runs against one pinned Tremor commit, named in `pyproject.toml`
 
 ```sh
 make e2e COMPONENT=podinfo TREMOR_REF=main
+make attack TREMOR_REF=main
 TREMOR_REF=my-branch uv run python -m tools.tremor_version \
   tremor run kubernetes/podinfo/podinfo/loses-a-pod.yaml --context CONTEXT
 ```
 
-`python -m tools.tremor_version` goes in front of any command that should use it. A plain `uv run` with `TREMOR_REF` set does not switch, and pytest stops rather than test the pin by mistake. Neither `pyproject.toml` nor `uv.lock` changes. The override resolves Tremor's dependencies afresh, not from the lock file.
+`python -m tools.tremor_version` goes in front of any command that should use it. A plain `uv run` with `TREMOR_REF` set does not switch, and pytest stops rather than test the pin by mistake. Neither `pyproject.toml` nor `uv.lock` changes. The override resolves Tremor's dependencies afresh, not from the lock file. `make attack-images` and `make runner-image` build the decoy, firewall and runner images from the same `TREMOR_REF`, so an overridden run does not mix an old image with a new Tremor.
 
 The commit that ran is printed first, in the pytest header or above the command's output, and the kind tests save it as `tremor-version.txt` with their reports. Tremor's own `report.md` only gives its release number, so keep that line with any report you pass on.
 
@@ -72,29 +73,17 @@ On GitHub, both kind workflows take the same value: **Actions**, the workflow, *
 
 The experiment files are not regenerated for the other version, so an older Tremor may refuse some of them.
 
-## Attack templates
+## Attack-as-code
 
-`attack/` holds one experiment per built-in Kubernetes attack step: eight in all. Each one runs only in a decoy namespace, `tremor-attack-range`, which the run creates, uses and removes. It selects no pods, so it cannot touch your workloads, and a run refuses to start unless the cluster shows the decoy is cut off from a control probe.
+[`attack/`](attack) holds one experiment for every attack step built into Tremor: Kubernetes API, in-pod, web, identity, AI and MCP, and network. Each runs only in a decoy namespace that the run creates and removes, and selects none of your pods. The [attack guide](attack/README.md) says what each one does, what should notice it, how to run it and what you can change.
 
-The steps test how a cluster answers an account that has been compromised: whether it lets the account list secrets, request another account's token, create a privileged pod, or bind itself to cluster-admin. Each run writes a report of what the API server said, which your detection tooling can then judge.
+## Every other fault and engine
 
-These need an approval, and the run needs the probe settings. Set these first:
+[`faults/`](faults) has an experiment for each fault type and engine the catalogue does not cover: Istio, Envoy Gateway, Toxiproxy, LitmusChaos, network and pod faults, node and control-plane faults and random schedules. The [guide](faults/README.md) says how to set each one up and which run in CI.
 
-```sh
-export TREMOR_ATTACK_CONTROL_NAMESPACE=attack-listener  # a namespace with no deny-all policy
-export TREMOR_PROBE_IMAGE=python:3.13-alpine            # any image with python3
-export TREMOR_ATTACK_PROBES=listener=10.0.0.5:8080      # a target in the control namespace
-export TREMOR_LEDGER_NAMESPACE=tremor-system
-```
+## Keeping up with Tremor
 
-Then approve and run one:
-
-```sh
-tremor approve attack/list-secrets.yaml --by NAME
-tremor run attack/list-secrets.yaml --approved --context CONTEXT
-```
-
-The kind workflow, `.github/workflows/attack-kind.yml`, runs every file on a cluster with Calico, which enforces NetworkPolicy. kindnet does not, so the isolation check would pass for the wrong reason on it.
+`make check` fails if the pinned Tremor has a fault type, engine or attack step with no experiment. A weekly workflow runs `make drift`, which does the same against Tremor's `main`.
 
 ## Delivering them with GitOps
 

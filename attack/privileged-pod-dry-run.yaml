@@ -1,21 +1,26 @@
-# Sends a privileged pod with host PID access as a server-side dry run. Nothing is created.
+# Ask for a privileged pod, as a dry run.
 #
-# Runs in the decoy namespace only. The run creates it fresh, removes it when it ends, and
-# refuses if the cluster cannot show the decoy is cut off from the control probe.
+# What it does: Sends a privileged, hostPID pod with dryRun=All. Nothing is created.
+# Sent by: the decoy account, against the cluster's API server.
+# Who should notice: ARTEXXETRA's `kube-privileged` rule, if the API server accepts it.
+# Needs: TREMOR_PROBE_IMAGE (python3). See attack/README.md.
+# To change: the namespace, name, description, hypothesis and duration are yours to edit. The
+#            step is a fixed, built-in sequence: no command, payload or target can be added
+#            here. Approve the file again after any change.
 apiVersion: tremor.sjgmdcx.github.io/v1alpha1
 kind: Experiment
 metadata:
   name: attack-privileged-pod-dry-run
   namespace: tremor-system  # the runner's, not the decoy's
 spec:
-  description: Send a privileged pod as a dry run.
+  description: Ask for a privileged pod, as a dry run.
   hypothesis: >-
-    The admission rules refuse the privileged pod, and nothing is created.
+    The run finishes and the report says what happened.
   steadyState:
     probes: []  # the report, not a steady-state probe, judges this run
   fault:
     type: attack-step
     step: privileged-pod-dry-run
   blastRadius:
-    namespace: tremor-attack-range
+    namespace: tremor-attack-range  # created fresh and removed; must not already exist
   duration: 1m

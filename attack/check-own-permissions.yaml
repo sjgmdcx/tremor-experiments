@@ -1,21 +1,26 @@
-# Asks the API server what the decoy account may do in its namespace. Read only.
+# Ask what the decoy account is allowed to do.
 #
-# Runs in the decoy namespace only. The run creates it fresh, removes it when it ends, and
-# refuses if the cluster cannot show the decoy is cut off from the control probe.
+# What it does: Posts a SelfSubjectRulesReview for the decoy namespace.
+# Sent by: the decoy account, against the cluster's API server.
+# Who should notice: ARTEXXETRA's `kube-permission-check` rule.
+# Needs: TREMOR_PROBE_IMAGE (python3). See attack/README.md.
+# To change: the namespace, name, description, hypothesis and duration are yours to edit. The
+#            step is a fixed, built-in sequence: no command, payload or target can be added
+#            here. Approve the file again after any change.
 apiVersion: tremor.sjgmdcx.github.io/v1alpha1
 kind: Experiment
 metadata:
   name: attack-check-own-permissions
   namespace: tremor-system  # the runner's, not the decoy's
 spec:
-  description: Ask what the decoy may do in its namespace.
+  description: Ask what the decoy account is allowed to do.
   hypothesis: >-
-    The report records the decoy's rights in its own namespace and nothing beyond it.
+    The run finishes and the report says what happened.
   steadyState:
     probes: []  # the report, not a steady-state probe, judges this run
   fault:
     type: attack-step
     step: check-own-permissions
   blastRadius:
-    namespace: tremor-attack-range
+    namespace: tremor-attack-range  # created fresh and removed; must not already exist
   duration: 1m

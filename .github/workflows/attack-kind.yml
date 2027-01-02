@@ -17,29 +17,28 @@ permissions:
 jobs:
   attack:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
         with:
           python-version: "3.13"
-      - uses: helm/kind-action@v1.12.0
-        with:
-          cluster_name: tremor-attack
-          config: tests/kind-attack.yaml
-      - name: Install an enforcing network plugin
+      - name: Install kind
         run: |
-          kubectl apply -f https://raw.githubusercontent.com/projectcalico/calico/v3.29.1/manifests/calico.yaml
-          kubectl -n kube-system rollout status ds/calico-node --timeout=300s
-          kubectl wait --for=condition=Ready nodes --all --timeout=300s
+          curl -fsSLo kind "https://github.com/kubernetes-sigs/kind/releases/download/v0.33.0/kind-linux-amd64"
+          sudo install kind /usr/local/bin/kind
+      - run: make attack-kind-up
       - run: uv sync --locked
+      - run: make attack-images
+        env:
+          TREMOR_REF: ${{ inputs.tremor_ref }}
       - name: Run every attack experiment
         env:
-          ATTACK: "1"
-          CONTEXT: kind-tremor-attack
+          TREMOR_DECOY_WEB_IMAGE: tremor-decoy:local
+          TREMOR_DECOY_FIREWALL_IMAGE: tremor-firewall:local
           TREMOR_REF: ${{ inputs.tremor_ref }}
           ATTACK_REPORT_DIR: ${{ runner.temp }}/attack-reports
-        run: uv run python -m tools.tremor_version pytest tests/test_kind_attack.py -v
+        run: make attack
       - name: Keep the attack reports
         if: always()
         uses: actions/upload-artifact@v4

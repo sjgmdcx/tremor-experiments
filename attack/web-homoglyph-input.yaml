@@ -1,0 +1,30 @@
+# Send lookalike characters in place of plain ones.
+#
+# What it does: Uses Cyrillic and fullwidth letters that look like `admin`, `script` and
+#               `select`.
+# Sent by: an attacker pod, against a stand-in web site in the decoy namespace.
+# Who should notice: no ARTEXXETRA rule watches this yet. Use the report and your own tooling.
+# Decoy setup: nothing to deploy yourself. The run starts the stand-in and the attacker pod in
+#              the decoy namespace from the images below, and removes them afterwards.
+# Needs: TREMOR_PROBE_IMAGE (python3) and TREMOR_DECOY_WEB_IMAGE (Python and Tremor). See
+#        attack/README.md.
+# To change: the namespace, name, description, hypothesis and duration are yours to edit. The
+#            step is a fixed, built-in sequence: no command, payload or target can be added
+#            here. Approve the file again after any change.
+apiVersion: tremor.sjgmdcx.github.io/v1alpha1
+kind: Experiment
+metadata:
+  name: attack-web-homoglyph-input
+  namespace: tremor-system  # the runner's, not the decoy's
+spec:
+  description: Send lookalike characters in place of plain ones.
+  hypothesis: >-
+    The run finishes and the report says what happened.
+  steadyState:
+    probes: []  # the report, not a steady-state probe, judges this run
+  fault:
+    type: attack-step
+    step: web-homoglyph-input
+  blastRadius:
+    namespace: tremor-attack-range  # created fresh and removed; must not already exist
+  duration: 1m
